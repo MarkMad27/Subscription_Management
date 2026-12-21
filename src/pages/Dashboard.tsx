@@ -131,7 +131,11 @@ export function Dashboard({ onOpen, onAdd, onImport }: { onOpen(item: Item): voi
   const upcoming = chargesBetween(today, addDays(today, 45)).slice(0, 6)
   const byCategory = group((i) => i.category)
   const byPerson = group((i) => personName(i.ownerId))
+  const byPayment = group((i) => i.payWith || 'Not set')
   const shownCategories = byCategory.length > 7 ? [...byCategory.slice(0, 6), { label: 'Everything else', value: byCategory.slice(6).reduce((s, c) => s + c.value, 0) }] : byCategory
+  const nextMonth = addMonths(`${monthKey(today)}-01`, 1)
+  const sumOf = (from: string, to: string) => chargesBetween(from, to).filter((c) => !c.paid).reduce((sum, c) => sum + c.home, 0)
+  const automatic = active.filter((a) => a.item.autoPay).length
   const usage = settings.monthlyBudget ? total / settings.monthlyBudget : 0
 
   const alerts = [
@@ -150,9 +154,9 @@ export function Dashboard({ onOpen, onAdd, onImport }: { onOpen(item: Item): voi
     <div className="dashboard">
       <Runway onOpen={onOpen} />
       <div className="stats">
-        <div><span>Average month</span><strong>{money(total)}</strong></div>
-        <div><span>Average year</span><strong>{money(total * 12, { whole: true })}</strong></div>
-        <div><span>Active expenses</span><strong>{active.length}</strong></div>
+        <div><span>Average month</span><strong>{money(total)}</strong><small>{money(total * 12, { whole: true })} a year</small></div>
+        <div><span>Left this month</span><strong>{money(sumOf(today, addDays(nextMonth, -1)))}</strong><small>Next month {money(sumOf(nextMonth, addDays(addMonths(nextMonth, 1), -1)))}</small></div>
+        <div><span>Active expenses</span><strong>{active.length}</strong><small>{automatic} automatic, {active.length - automatic} by hand</small></div>
         <div>
           <span>Monthly budget</span>
           {settings.monthlyBudget ? (
@@ -180,7 +184,10 @@ export function Dashboard({ onOpen, onAdd, onImport }: { onOpen(item: Item): voi
           ) : <Empty title="Nothing in the next 45 days" />}
         </Panel>
         <Panel title="Where it goes" aside={<span className="muted">average month</span>}><Bars rows={shownCategories} /></Panel>
-        <Panel title="Who it is for" aside={<span className="muted">average month</span>}><Bars rows={byPerson} /></Panel>
+        <div className="panel-stack">
+          <Panel title="Who it is for" aside={<span className="muted">average month</span>}><Bars rows={byPerson} /></Panel>
+          <Panel title="How it is paid" aside={<span className="muted">average month</span>}><Bars rows={byPayment} /></Panel>
+        </div>
         <Panel title="Latest changes" aside={<span className={h.live ? 'live on' : 'live'}>{h.live ? 'Live' : 'Reconnecting'}</span>}>
           {activity.length ? (
             <ul className="feed">

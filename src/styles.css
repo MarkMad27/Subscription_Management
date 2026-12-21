@@ -132,6 +132,7 @@ main { width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 32px 6
 .start { max-width: 560px; display: grid; gap: 16px; padding-block: 48px; }
 
 /* Dashboard */
+.panel-stack { display: grid; gap: 16px; align-content: start; }
 .dashboard { display: grid; gap: 16px; }
 .runway { display: grid; gap: 20px; padding: 24px; border-radius: 20px; background: var(--deep); color: #fff; }
 .runway h2 { font-weight: 550; }
@@ -232,7 +233,6 @@ th { font-size: 0.875rem; font-weight: 600; color: var(--soft); white-space: now
 .num { text-align: right; white-space: nowrap; }
 
 /* Household */
-.report .grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .settings .span-2 { grid-column: 1 / -1; }
 .people li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--line); }
 .people .grow { display: grid; flex: 1 1 160px; }

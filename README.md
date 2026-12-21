@@ -4,7 +4,7 @@ Track every subscription and recurring bill your household pays, in one private 
 
 ## What it does
 
-- **Dashboard**: the next 30 days, monthly and yearly averages, budget, spending by category and person, trials that are ending, price rises, and a live feed of changes.
+- **Dashboard**: the next 30 days, monthly and yearly averages, budget, spending by category, person and payment method, trials that are ending, price rises, and a live feed of changes.
 - **Renewals**: everything that is due, grouped by week and month. Bills you pay by hand stay listed until marked paid.
 - **Calendar**: a month view, plus a private link that keeps Apple Calendar, Google Calendar or Outlook up to date.
 - **Expenses**: add by hand, or import `.xlsx` and `.csv` files with a review step.

@@ -26,6 +26,7 @@ export function Reports() {
   const months = sum((c) => monthKey(c.date))
   const categories = sum((c) => c.item.category).sort((a, b) => b.value - a.value)
   const people = sum((c) => personName(c.item.ownerId)).sort((a, b) => b.value - a.value)
+  const payments = sum((c) => c.item.payWith || 'Not set').sort((a, b) => b.value - a.value)
   const services = [...Map.groupBy(list, (c) => c.item.id).values()].map((rows) => ({ item: rows[0].item, count: rows.length, value: rows.reduce((s, c) => s + c.home, 0) })).sort((a, b) => b.value - a.value)
   const period = valid ? `${formatDate(from, { dateStyle: 'medium' })} to ${formatDate(to, { dateStyle: 'medium' })}` : ''
   const file = `duebook-${from}-to-${to}`
@@ -47,7 +48,8 @@ export function Reports() {
         [settings.name, period], ['Total', round(total)], ['Currency', settings.currency], ['', ''],
         ['By category', ''], ...categories.map((c) => [c.label, round(c.value)]), ['', ''],
         ['By month', ''], ...months.map((m) => [m.label, round(m.value)]), ['', ''],
-        ['By person', ''], ...people.map((p) => [p.label, round(p.value)]),
+        ['By person', ''], ...people.map((p) => [p.label, round(p.value)]), ['', ''],
+        ['By payment method', ''], ...payments.map((p) => [p.label, round(p.value)]),
       ]
       download(`${file}.xlsx`, await writeExcel([
         sheet('Summary', summary, [28, 28]), sheet('Charges', chargeTable(), [12, 26, 18, 14, 18, 12, 10, 16]),
@@ -78,6 +80,7 @@ export function Reports() {
             <Panel title="By category"><Bars rows={categories} /></Panel>
             <Panel title="By month"><Bars rows={months.map((m) => ({ ...m, label: formatDate(`${m.label}-01`, { month: 'long', year: 'numeric' }) }))} /></Panel>
             <Panel title="By person"><Bars rows={people} /></Panel>
+            <Panel title="By payment method"><Bars rows={payments} /></Panel>
           </div>
           <Panel title="By expense">
             <div className="scroll"><table>
