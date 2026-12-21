@@ -1,0 +1,18 @@
+# One-click setup on Render. DATABASE_URL is asked for during setup (see README).
+services:
+  - type: web
+    name: duebook
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: TRUST_PROXY
+        value: 3 # Hops people have measured on Render. Check it if sign-in limits hit the wrong visitors.
