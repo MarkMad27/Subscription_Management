@@ -115,9 +115,13 @@ describe('households', () => {
 
     const { feedPath } = await guest.home(id)
     expect((await fetch(base + feedPath)).status).toBe(200)
+    const reminder = `${base}${feedPath.replace('.ics', '')}/${item.id}.ics`
+    expect(await (await fetch(reminder)).text()).toContain('RRULE:FREQ=MONTHLY')
+    expect((await fetch(reminder.replace(item.id, 'other'))).status).toBe(404)
     await owner.send('DELETE', `/households/${id}/members/${guestAccount.me.id}`)
     expect((await guest.send('GET', `/households/${id}`)).status).toBe(404)
     expect((await fetch(base + feedPath)).status).toBe(404)
+    expect((await fetch(reminder)).status).toBe(404)
     expect((await owner.home(id)).items.every((i) => i.ownerId === '')).toBe(true)
   })
 

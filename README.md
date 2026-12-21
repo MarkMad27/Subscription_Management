@@ -10,7 +10,8 @@ Track every subscription and recurring bill your household pays, in one private 
 - **Expenses**: add by hand, or import `.xlsx` and `.csv` files with a review step.
 - **Reports**: any period, exported to Excel, CSV or PDF (through print).
 - **Households**: several people, each with their own sign-in, as owner, editor or viewer. Someone can belong to more than one household, for example a shared one and a personal one.
-- **Reminders**: phone and browser notifications before a renewal, on the days you choose.
+- **Calendar reminders**: add a repeating reminder for any expense to the calendar on an iPhone or Android phone.
+- **Notifications**: phone and browser notifications before a renewal, on the days you choose.
 - 20 currencies, converted with daily reference rates from [Frankfurter](https://frankfurter.dev).
 
 ## Try it on your computer

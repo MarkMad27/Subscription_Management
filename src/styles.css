@@ -111,7 +111,7 @@ main { width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 32px 6
 .rows > li > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px; margin-inline: -8px; border: 0; border-radius: 10px; background: none; text-align: left; }
 .rows > li > button:first-child:hover { background: var(--wash); }
 .rows .grow, .rows .end, .rows .wide-only { display: grid; }
-.rows strong { font-weight: 600; overflow-wrap: anywhere; }
+.rows strong { font-weight: 600; overflow-wrap: break-word; }
 .rows .end { text-align: right; justify-items: end; }
 .cards .end { width: 124px; flex: none; }
 .rows b { white-space: nowrap; font-weight: 650; }
@@ -198,6 +198,8 @@ main { width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 32px 6
 .live.on::before { background: light-dark(#1c8a4a, #55d38c); }
 
 /* Renewals */
+.reminder-choices { display: grid; gap: 24px; }
+.add-reminder { margin-top: 10px; }
 .renewal-group { margin-bottom: 28px; }
 .renewal-group header { display: flex; justify-content: space-between; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .late { color: var(--bad); }
@@ -314,7 +316,7 @@ summary { padding-block: 8px; font-weight: 600; cursor: pointer; }
   .runway { padding: 20px 16px; margin-inline: -16px; border-radius: 0; }
   .runway-strip { grid-template-columns: repeat(30, 34px); }
   .cards > li { flex-wrap: wrap; padding-inline: 8px; }
-  .cards > li > button:first-child { flex-basis: 100%; }
+  .cards > li:has(.button.small) > button:first-child { flex-basis: calc(100% - 52px); }
   .cards > li > .button.small { margin: 0 0 10px 52px; }
   .cell { min-height: 60px; align-items: center; padding: 4px 2px; }
   .cell-item > span:last-child { display: none; }
@@ -324,6 +326,7 @@ summary { padding-block: 8px; font-weight: 600; cursor: pointer; }
   .calendar-head > .button:last-child { flex: 1 1 100%; }
   .calendar-head .push { order: 5; margin: 0; }
   .cards .end { width: auto; }
+  .cards .pay { display: none; }
   .art-strip { grid-template-columns: repeat(9, minmax(0, 1fr)); }
   .art-strip .day:nth-child(n + 10) { display: none; }
   .art-strip .tile { width: 32px; height: 32px; font-size: 0.75rem; }

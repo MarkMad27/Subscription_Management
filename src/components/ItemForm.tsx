@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Trash2 } from 'lucide-react'
+import { CalendarPlus, Trash2 } from 'lucide-react'
 import { CATEGORIES, CURRENCIES, ItemInput, REMINDER_DAYS, type Item, type Unit } from '../../shared/types'
 import { CATALOG } from '../catalog'
 import { useHousehold } from '../household'
+import { AddReminder } from './AddReminder'
 import { Check, Confirm, Dialog, Field, Tile } from './ui'
 
 const CYCLES: [string, Unit, number][] = [
@@ -23,6 +24,7 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [reminding, setReminding] = useState(false)
   const set = (patch: Partial<ItemInput>) => setForm((f) => ({ ...f, ...patch }))
 
   const typed = name.trim().toLowerCase()
@@ -114,6 +116,7 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
                 </label>
               ))}
             </div>
+            {item && item.status === 'active' && <button type="button" className="button small add-reminder" onClick={() => setReminding(true)}><CalendarPlus size={16} />Add to my phone's calendar</button>}
           </fieldset>
           <div className="full check-group">
             <Check label="Paid automatically" hint="Turn off for bills you pay yourself. They stay on your list until you mark them paid." checked={form.autoPay} onChange={(autoPay) => set({ autoPay })} />
@@ -135,6 +138,7 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
           <button className="button primary" disabled={busy}>{item ? 'Save changes' : 'Add expense'}</button>
         </footer>
       </form>
+      {reminding && item && <AddReminder item={item} onClose={() => setReminding(false)} />}
       {deleting && item && (
         <Confirm title={`Delete ${item.name}?`} action="Delete" onClose={() => setDeleting(false)} onConfirm={async () => {
           if (await run(() => backend.deleteItem(item.id), `${item.name} deleted`)) onClose()
