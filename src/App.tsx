@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BarChart3, CalendarDays, Home, LayoutDashboard, ListChecks, Plus, RefreshCw } from 'lucide-react'
-import { APP_NAME, type Item, type Me } from '../shared/types'
+import { APP_NAME, TYPES, type Item, type Me } from '../shared/types'
 import { ApiError, call, loadMe, serverBackend } from './backend'
 import { demoBackend, demoMe } from './demo'
 import { Dialog, download } from './components/ui'
 import { ImportDialog } from './components/ImportDialog'
 import { ItemForm } from './components/ItemForm'
-import { HouseholdProvider, useHousehold } from './household'
+import { HouseholdProvider, useHousehold, type Scope } from './household'
 import { Calendar } from './pages/Calendar'
-import { Dashboard } from './pages/Dashboard'
+import { Dashboard, PeriodPicker } from './pages/Dashboard'
 import { Expenses } from './pages/Expenses'
 import { HouseholdPage } from './pages/Household'
 import { Renewals } from './pages/Renewals'
@@ -122,13 +122,14 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
   me: Me; page: string; householdId: string; onSelect(id: string): void; onExitDemo?(): void
   onAccountChange(id?: string): void; onSignedOut(): void; onRecoveryCode(code: string): void
 }) {
-  const { canEdit, backend, items, settings } = useHousehold()
+  const { canEdit, backend, items, allItems, settings, scope, setScope } = useHousehold()
   const [editing, setEditing] = useState<Item>()
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [period, setPeriod] = useState('')
   const current = PAGES.find((p) => p.id === page) ?? PAGES[0]
   useEffect(() => { scrollTo(0, 0) }, [current.id])
-  const open = (item: Item) => { if (canEdit) setEditing(items.find((i) => i.id === item.id)) }
+  const open = (item: Item) => { if (canEdit) setEditing(allItems.find((i) => i.id === item.id)) }
 
   return (
     <div className="shell">
@@ -146,7 +147,14 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
           {me.households.length > 1 ? <select id="household-switch" aria-label="Household" value={householdId} onChange={(e) => onSelect(e.target.value)}>{me.households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select> : <span className="muted household-name">{settings.name}</span>}
           {canEdit && <button className="button primary add" onClick={() => setAdding(true)}><Plus size={20} /><span>Add expense</span></button>}
         </header>
-        {current.id === 'dashboard' && <Dashboard onOpen={open} onAdd={() => setAdding(true)} onImport={() => setImporting(true)} />}
+        {current.id !== 'household' && allItems.length > 0 && (
+          <div className="scope no-print">
+            <label>Type <select id="scope" value={scope} onChange={(e) => setScope(e.target.value as Scope)}>{TYPES.map((t) => <option key={t}>{t}</option>)}<option value="all">All types</option></select></label>
+            {current.id === 'dashboard' && <PeriodPicker value={period} onChange={setPeriod} />}
+            {allItems.length > items.length && <span className="muted">{allItems.length - items.length} {scope === 'Discretionary' ? 'non-discretionary' : 'discretionary'} {allItems.length - items.length === 1 ? 'expense' : 'expenses'} not shown. <button className="link" onClick={() => setScope('all')}>Show all</button></span>}
+          </div>
+        )}
+        {current.id === 'dashboard' && <Dashboard period={period} onPeriod={setPeriod} onOpen={open} onAdd={() => setAdding(true)} onImport={() => setImporting(true)} />}
         {current.id === 'expenses' && <Expenses onOpen={open} onImport={() => setImporting(true)} />}
         {current.id === 'renewals' && <Renewals onOpen={open} />}
         {current.id === 'calendar' && <Calendar onOpen={open} />}

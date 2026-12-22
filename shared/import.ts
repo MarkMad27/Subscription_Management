@@ -1,5 +1,6 @@
+import { isBlocked } from './blocked'
 import { cycleLabel } from './schedule'
-import { CATEGORIES, CURRENCIES, ItemInput, REMINDER_DAYS, type Item, type Member, type Unit } from './types'
+import { CATEGORIES, CURRENCIES, ItemInput, REMINDER_DAYS, type ExpenseType, type Item, type Member, type Unit, usualType } from './types'
 
 export type Cell = string | number | boolean | Date | null | undefined
 export type DateOrder = 'dmy' | 'mdy'
@@ -11,7 +12,9 @@ export const FIELDS = {
   currency: { label: 'Currency', aliases: ['currency', 'currency code'] },
   cycle: { label: 'Billing cycle', aliases: ['cycle', 'billing cycle', 'frequency', 'billing', 'period', 'interval', 'recurrence', 'billing period', 'repeats', 'billing frequency'] },
   firstDate: { label: 'Charge date', aliases: ['charge date', 'first charge', 'next charge', 'next billing date', 'next payment', 'next renewal', 'renewal date', 'renewal', 'due date', 'start date', 'billing date', 'date', 'next date', 'next billing', 'due'] },
-  category: { label: 'Category', aliases: ['category', 'type', 'group', 'tag'] },
+  category: { label: 'Category', aliases: ['category', 'group', 'tag'] },
+  type: { label: 'Type', aliases: ['type', 'expense type', 'discretionary'] },
+  payee: { label: 'Paid to', aliases: ['paid to', 'payee', 'vendor', 'merchant', 'company', 'provider'] },
   payWith: { label: 'Paid with', aliases: ['paid with', 'payment method', 'card', 'account', 'method'] },
   owner: { label: 'For', aliases: ['for', 'owner', 'member', 'person', 'user', 'who'] },
   status: { label: 'Status', aliases: ['status', 'state', 'active'] },
@@ -130,22 +133,38 @@ export function guessDateOrder(values: Cell[], fallback: DateOrder): DateOrder {
 }
 
 const CATEGORY_WORDS: [RegExp, ItemInput['category']][] = [
+  [/(?=.*insur).*\b(car|auto|vehicle|motor)/i, 'Car insurance'], [/(?=.*insur).*\b(health|medical|dental)/i, 'Health insurance'],
+  [/(?=.*insur).*\blife\b/i, 'Life insurance'], [/(?=.*insur).*\b(home|house|property|contents|renter)/i, 'Home insurance'], [/insur/i, 'Insurance'],
+  [/(home|house) (security|alarm)|security (monitoring|system)|alarm (monitoring|system)/i, 'Home security monitoring'],
   [/stream|video|tv|entertain|movie/i, 'Streaming'], [/music|audio|podcast/i, 'Music'], [/cloud|storage|backup/i, 'Cloud storage'],
   [/game|gaming/i, 'Gaming'], [/news|read|book|magazine/i, 'News & reading'], [/fit|gym|health|sport/i, 'Fitness'],
-  [/shop|retail/i, 'Shopping'], [/food|meal|grocer|delivery/i, 'Food & delivery'], [/phone|internet|mobile|broadband|telecom/i, 'Phone & internet'],
-  [/utilit|electric|water|gas|energy/i, 'Utilities'], [/hous|rent|mortgage|home/i, 'Housing'], [/insur/i, 'Insurance'],
-  [/transport|car|transit|travel|fuel/i, 'Transport'], [/educat|school|course|learn/i, 'Education'], [/child|nursery|kid/i, 'Childcare'],
-  [/loan|debt|credit/i, 'Loans'], [/donat|charit/i, 'Donations'], [/software|app|product|saas|tool|ai\b/i, 'Software'],
+  [/shop|retail/i, 'Shopping'], [/food|meal|grocer|delivery/i, 'Food & delivery'],
+  [/phone.*internet|internet.*phone|telecom/i, 'Phone & internet'], [/internet|broadband|wi-?fi/i, 'Home internet'], [/phone|mobile|cellular/i, 'Mobile phone plan'],
+  [/utilit|electric|\bwater|\bgas\b|energy/i, 'Utilities'], [/housing|\brent\b/i, 'Housing'],
+  [/transport|transit|commut|fuel|parking/i, 'Transport'], [/educat|school|course|learn/i, 'Education'], [/child ?care|day ?care|nursery/i, 'Childcare'],
+  [/\bloan|\bdebt|mortgage/i, 'Loans'], [/donat|charit/i, 'Donations'], [/software|app|product|saas|tool|ai\b/i, 'Software'],
 ]
-export function parseCategory(value: Cell): ItemInput['category'] {
+const byWords = (text: string) => CATEGORY_WORDS.find(([words]) => words.test(text))?.[1]
+
+/** The name settles which kind it is when the file only says "Insurance" or "Phone & internet". */
+export function parseCategory(value: Cell, name = ''): ItemInput['category'] {
   const text = clean(value)
-  return CATEGORIES.find((c) => c.toLowerCase() === text.toLowerCase()) ?? CATEGORY_WORDS.find(([words]) => words.test(text))?.[1] ?? 'Other'
+  const found = CATEGORIES.find((c) => c.toLowerCase() === text.toLowerCase()) ?? byWords(text) ?? 'Other'
+  const exact = found === 'Insurance' ? byWords(`${name} insurance`) : found === 'Phone & internet' ? byWords(name) : undefined
+  return exact && usualType(exact) === 'Non-discretionary' ? exact : found
+}
+
+/** Undefined when the text is something else, such as another app's own kind of type. */
+export function parseType(value: Cell): ExpenseType | undefined {
+  const text = clean(value).toLowerCase()
+  if (/non-?\s?discretionary|essential|fixed|^need/.test(text)) return 'Non-discretionary'
+  if (/discretionary|^want/.test(text)) return 'Discretionary'
 }
 
 const isYes = (text: string) => /^(y|yes|true|1|on|auto|automatic)$/i.test(text)
 const isNo = (text: string) => /^(n|no|false|0|off|manual|none)$/i.test(text)
 
-export interface ImportRow { line: number; input?: ItemInput; problem?: string; duplicate: boolean; label: string }
+export interface ImportRow { line: number; input?: ItemInput; problem?: string; blocked?: boolean; duplicate: boolean; label: string }
 
 export function readRows(
   rows: Cell[][], mapping: Mapping,
@@ -177,7 +196,10 @@ export function readRows(
       ...cycle, name: name.slice(0, 100), amount: Math.round(amount * 100) / 100, firstDate,
       currency: parseCurrency(get('currency'), get('amount')) ?? opts.currency,
       endsOn: parseDate(get('endsOn'), opts.order) ?? '',
-      category: parseCategory(get('category')),
+      // Some files call their categories "Type".
+      category: parseCategory(get('category') ?? (parseType(get('type')) ? '' : get('type')), clean(get('name'))),
+      type: parseType(get('type')),
+      payee: clean(get('payee')).slice(0, 60),
       payWith: clean(get('payWith')).slice(0, 60),
       ownerId: opts.members.find((m) => m.name.toLowerCase() === owner)?.id ?? '',
       status: /cancel|inactive|ended|expired/.test(status) || isNo(status) ? 'cancelled' : /pause|hold/.test(status) ? 'paused' : 'active',
@@ -187,6 +209,7 @@ export function readRows(
       notes: clean(get('notes')).slice(0, 1000),
     })
     if (!parsed.success) return fail(parsed.error.issues[0].message)
+    if (isBlocked(parsed.data, clean(get('category')))) return [{ line, problem: 'Left out: rent and utilities are blocked', blocked: true, duplicate: false, label: name }]
     const duplicate = seen.has(key(parsed.data))
     seen.add(key(parsed.data))
     return [{ line, input: parsed.data, duplicate, label: name }]
@@ -198,7 +221,7 @@ export function toTable(items: Item[], members: Pick<Member, 'id' | 'name'>[]): 
   return [
     Object.values(FIELDS).map((f) => f.label),
     ...items.map((i) => [
-      i.name, i.amount, i.currency, cycleLabel(i), i.firstDate, i.category, i.payWith,
+      i.name, i.amount, i.currency, cycleLabel(i), i.firstDate, i.category, i.type, i.payee, i.payWith,
       members.find((m) => m.id === i.ownerId)?.name ?? '', i.status, i.endsOn, i.autoPay ? 'Yes' : 'No', i.trial ? 'Yes' : 'No',
       i.remindDays.length ? i.remindDays.join(' ') : 'None', i.url, i.notes,
     ]),

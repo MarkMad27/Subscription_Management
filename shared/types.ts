@@ -2,11 +2,25 @@ import { z } from 'zod'
 
 export const APP_NAME = 'Duebook'
 
-export const CATEGORIES = [
+const WANTED = [
   'Streaming', 'Music', 'Software', 'Cloud storage', 'Gaming', 'News & reading', 'Fitness',
-  'Shopping', 'Food & delivery', 'Phone & internet', 'Utilities', 'Housing', 'Insurance',
-  'Transport', 'Education', 'Childcare', 'Loans', 'Donations', 'Other',
+  'Shopping', 'Food & delivery', 'Education', 'Donations', 'Other',
 ] as const
+const NEEDED = [
+  'Home insurance', 'Car insurance', 'Health insurance', 'Life insurance', 'Mobile phone plan', 'Home internet', 'Home security monitoring',
+] as const
+/** No longer offered, but still valid for stored expenses and for imports that fit nothing more exact. */
+const RETIRED = ['Insurance', 'Phone & internet', 'Transport', 'Childcare', 'Loans', 'Housing', 'Utilities'] as const
+
+export const CATEGORIES = [...WANTED, ...NEEDED, ...RETIRED] as const
+export const OFFERED_CATEGORIES = [...WANTED, ...NEEDED] as const
+
+/** The level above categories. */
+export const TYPES = ['Discretionary', 'Non-discretionary'] as const
+export type ExpenseType = (typeof TYPES)[number]
+
+/** The usual type for a category. Anyone can choose the other one for a single expense. */
+export const usualType = (category: string): ExpenseType => ((WANTED as readonly string[]).includes(category) ? 'Discretionary' : 'Non-discretionary')
 
 export const CURRENCIES = [
   'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'CHF', 'JPY', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK',
@@ -41,6 +55,9 @@ export const ItemInput = z.object({
   firstDate: DateString,
   endsOn: z.union([DateString, z.literal('')]).default(''),
   category: z.enum(CATEGORIES),
+  type: z.enum(TYPES).optional(),
+  /** Who receives the money, when that differs from the name: iCloud+ and Apple Music are both paid to Apple. */
+  payee: z.string().trim().max(60).default(''),
   payWith: z.string().trim().max(60).default(''),
   /** A member's id, or empty when the whole household shares it. */
   ownerId: z.string().max(64).default(''),
@@ -52,7 +69,7 @@ export const ItemInput = z.object({
   remindDays: z.array(z.union(REMINDER_DAYS.map((d) => z.literal(d)))).max(REMINDER_DAYS.length).default([3]),
   url: Url.default(''),
   notes: z.string().trim().max(1000).default(''),
-})
+}).transform((input) => ({ ...input, type: input.type ?? usualType(input.category) }))
 export type ItemInput = z.infer<typeof ItemInput>
 
 export interface PricePoint { from: string; amount: number; currency: ItemInput['currency'] }

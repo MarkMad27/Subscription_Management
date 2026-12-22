@@ -69,7 +69,7 @@ export function Calendar({ onOpen }: { onOpen(item: Item): void }) {
 }
 
 function ConnectCalendar({ onClose }: { onClose(): void }) {
-  const { feedPath, settings, items, today, backend, run, say } = useHousehold()
+  const { feedPath, settings, allItems: items, today, backend, run, say } = useHousehold()
   const [resetting, setResetting] = useState(false)
   const address = `${location.origin}${feedPath}`
   return (

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { FileSpreadsheet } from 'lucide-react'
+import { BLOCKED_MESSAGE } from '../../shared/blocked'
 import { cycleLabel } from '../../shared/schedule'
 import { FIELDS, guessDateOrder, guessMapping, parseCurrency, readRows, toCsv, toTable, type Cell, type DateOrder, type Field as ImportField, type Mapping } from '../../shared/import'
 import { createItem } from '../../shared/schedule'
 import { ItemInput } from '../../shared/types'
 import { formatDate, formatMoney, useHousehold } from '../household'
-import { Dialog, Field, download } from './ui'
+import { Dialog, Field, saveFile } from './ui'
 
 const MAX_ROWS = 500
 
@@ -21,7 +22,7 @@ async function readFile(file: File): Promise<Cell[][]> {
 }
 
 export function ImportDialog({ onClose }: { onClose(): void }) {
-  const { backend, run, settings, today, members, items } = useHousehold()
+  const { backend, run, settings, today, members, allItems: items } = useHousehold()
   const [table, setTable] = useState<Cell[][]>()
   const [mapping, setMapping] = useState<Mapping>({})
   const [order, setOrder] = useState<DateOrder>('mdy')
@@ -30,6 +31,7 @@ export function ImportDialog({ onClose }: { onClose(): void }) {
   const [busy, setBusy] = useState(false)
 
   const rows = useMemo(() => (table ? readRows(table.slice(1), mapping, { order, currency: settings.currency, today, members, existing: items }) : []), [table, mapping, order, items])
+  const blocked = rows.filter((r) => r.blocked)
   const chosen = rows.filter((r) => r.input && !skipped.has(r.line))
 
   function refreshSkipped(data: Cell[][], map: Mapping, dateOrder: DateOrder) {
@@ -62,7 +64,7 @@ export function ImportDialog({ onClose }: { onClose(): void }) {
     const example = createItem(ItemInput.parse({
       name: 'Netflix', amount: 15.49, currency: settings.currency, unit: 'month', every: 1, firstDate: today, category: 'Streaming', payWith: 'Visa 4411',
     }), 'example', today)
-    download('duebook-template.csv', toCsv(toTable([example], [])), 'text/csv')
+    void saveFile('duebook-template.csv', new Blob([toCsv(toTable([example], []))], { type: 'text/csv' })).catch(() => setProblem('The template could not be saved here.'))
   }
 
   const setColumn = (field: ImportField, value: string) => {
@@ -82,7 +84,7 @@ export function ImportDialog({ onClose }: { onClose(): void }) {
             <input id="import-file" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt,text/csv" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           {problem && <p className="form-problem" role="alert">{problem}</p>}
-          <p className="muted">Your file is read on this device. You check every row before anything is saved.{!__PREVIEW__ && <> No file yet? <button type="button" className="link" onClick={template}>Download a template</button></>}</p>
+          <p className="muted">Your file is read on this device. You check every row before anything is saved. No file yet? <button type="button" className="link" onClick={template}>Download a template</button></p>
         </div>
       ) : (
         <>
@@ -108,17 +110,18 @@ export function ImportDialog({ onClose }: { onClose(): void }) {
             {mapping.cycle === undefined && <p className="note">Your file has no billing cycle column, so everything is treated as monthly.</p>}
             {mapping.firstDate === undefined && <p className="note">Your file has no charge date column, so everything is set to start today.</p>}
             {mapping.currency === undefined && !rows.some((r) => r.input && parseCurrency(r.input.currency) !== settings.currency) && <p className="note">Amounts are treated as {settings.currency}.</p>}
+            {blocked.length > 0 && <p className="note">{blocked.length} {blocked.length === 1 ? 'row is' : 'rows are'} skipped: {blocked.map((r) => r.label).join(', ')}. {BLOCKED_MESSAGE}</p>}
             <div className="scroll">
               <table className="import-table">
-                <thead><tr><th>Add</th><th>Name</th><th className="num">Amount</th><th>Repeats</th><th>Charge date</th><th>Category</th></tr></thead>
+                <thead><tr><th>Add</th><th>Name</th><th className="num">Amount</th><th>Repeats</th><th>Charge date</th><th>Category</th><th>Type</th></tr></thead>
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.line} className={row.problem ? 'bad' : ''}>
                       <td><input type="checkbox" aria-label={`Add ${row.label}`} disabled={!row.input} checked={Boolean(row.input) && !skipped.has(row.line)} onChange={() => setSkipped((s) => { const next = new Set(s); if (!next.delete(row.line)) next.add(row.line); return next })} /></td>
                       <td>{row.label}{row.duplicate && <small className="tag">Already added</small>}</td>
                       {row.input ? (
-                        <><td className="num">{formatMoney(row.input.amount, row.input.currency)}</td><td>{cycleLabel(row.input)}</td><td>{formatDate(row.input.firstDate, { dateStyle: 'medium' })}</td><td>{row.input.category}</td></>
-                      ) : <td colSpan={4}>{row.problem}</td>}
+                        <><td className="num">{formatMoney(row.input.amount, row.input.currency)}</td><td>{cycleLabel(row.input)}</td><td>{formatDate(row.input.firstDate, { dateStyle: 'medium' })}</td><td>{row.input.category}</td><td>{row.input.type}</td></>
+                      ) : <td colSpan={5}>{row.problem}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -129,7 +132,7 @@ export function ImportDialog({ onClose }: { onClose(): void }) {
             <button type="button" className="button push-left" onClick={() => setTable(undefined)}>Choose another file</button>
             <button type="button" className="button primary" disabled={!chosen.length || busy} onClick={async () => {
               setBusy(true)
-              const ok = await run(() => backend.importItems(chosen.map((r) => r.input!)), `${chosen.length} ${chosen.length === 1 ? 'expense' : 'expenses'} imported`)
+              const ok = await run(() => backend.importItems(chosen.map((r) => r.input!)), `${chosen.length} ${chosen.length === 1 ? 'expense' : 'expenses'} imported${blocked.length ? `, ${blocked.length} skipped` : ''}`)
               setBusy(false)
               if (ok) onClose()
             }}>Import {chosen.length}</button>
