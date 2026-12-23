@@ -11,7 +11,7 @@ const guessCurrency = () => {
   return byRegion[region] ?? (/^(AT|BE|CY|DE|EE|ES|FI|FR|GR|HR|IE|IT|LT|LU|LV|MT|NL|PT|SI|SK)$/.test(region) ? 'EUR' : 'USD')
 }
 
-const PICTURE: [string, number][] = [['Netflix', 3], ['Rent', 1], ['Spotify', 8], ['Gym membership', 5], ['Electricity', 11], ['iCloud+', 9], ['Car insurance', 13], ['Home internet', 5], ['HelloFresh', 8], ['Mobile phone', 8]]
+const PICTURE: [string, number][] = [['Netflix', 3], ['iCloud+', 1], ['Spotify', 8], ['Gym membership', 5], ['Disney+', 11], ['Adobe Creative Cloud', 9], ['Car insurance', 13], ['Home internet', 5], ['HelloFresh', 8], ['Mobile phone', 8]]
 
 export function Welcome({ invitation, onSignedIn, onDemo }: { invitation?: { household: string }; onSignedIn(me: Me, recoveryCode?: string): void; onDemo(): void }) {
   const [mode, setMode] = useState<Mode>('signup')
@@ -44,7 +44,7 @@ export function Welcome({ invitation, onSignedIn, onDemo }: { invitation?: { hou
         <p className="brand">{APP_NAME}</p>
         <div>
           <h1>Know what your household pays, before it’s charged</h1>
-          <p>Subscriptions, bills and renewals in one private place, for you or everyone at home.</p>
+          <p>Subscriptions, free trials and renewals in one private place, for you or everyone at home.</p>
         </div>
         <div className="art-strip" aria-hidden="true">
           {Array.from({ length: 14 }, (_, day) => (

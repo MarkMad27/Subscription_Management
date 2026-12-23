@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Trash2 } from 'lucide-react'
-import { CATEGORIES, CURRENCIES, ItemInput, REMINDER_DAYS, type Item, type Unit } from '../../shared/types'
+import { CalendarPlus, Trash2 } from 'lucide-react'
+import { BLOCKED_MESSAGE, EXTRA_CATEGORIES, isBlocked } from '../../shared/blocked'
+import { CURRENCIES, ItemInput, OFFERED_CATEGORIES, REMINDER_DAYS, TYPES, usualType, type Item, type Unit } from '../../shared/types'
 import { CATALOG } from '../catalog'
 import { useHousehold } from '../household'
+import { AddReminder } from './AddReminder'
 import { Check, Confirm, Dialog, Field, Tile } from './ui'
 
 const CYCLES: [string, Unit, number][] = [
@@ -11,7 +13,7 @@ const CYCLES: [string, Unit, number][] = [
 const reminderLabel = (d: number) => (d === 0 ? 'Same day' : d === 1 ? '1 day' : `${d} days`)
 
 export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
-  const { backend, run, members, settings, today } = useHousehold()
+  const { backend, run, members, settings, today, scope } = useHousehold()
   const [form, setForm] = useState<ItemInput>(() => item ?? ItemInput.parse({
     name: 'x', amount: 0, currency: settings.currency, unit: 'month', every: 1, firstDate: today, category: 'Other',
   }))
@@ -23,6 +25,7 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [reminding, setReminding] = useState(false)
   const set = (patch: Partial<ItemInput>) => setForm((f) => ({ ...f, ...patch }))
 
   const typed = name.trim().toLowerCase()
@@ -38,9 +41,11 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
       return
     }
     if (parsed.data.endsOn && parsed.data.endsOn < parsed.data.firstDate) { setProblem('The end date is before the first charge'); return }
+    if (isBlocked(parsed.data) && !(item && isBlocked(item))) { setProblem(BLOCKED_MESSAGE); return }
     setProblem('')
     setBusy(true)
-    const ok = await run(() => (item ? backend.updateItem(item, parsed.data, correction) : backend.addItem(parsed.data)), item ? 'Changes saved' : `${parsed.data.name} added`)
+    const ok = await run(() => (item ? backend.updateItem(item, parsed.data, correction) : backend.addItem(parsed.data)), (item ? 'Changes saved' : `${parsed.data.name} added`)
+      + (scope !== 'all' && parsed.data.type !== scope ? `. You find it under ${parsed.data.type}.` : ''))
     setBusy(false)
     if (ok) onClose()
   }
@@ -50,12 +55,12 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
       <form onSubmit={save} noValidate className="dialog-form">
         <div className="dialog-body form-grid">
           <Field label="Name" className="full">
-            <input id="item-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!item} autoComplete="off" maxLength={100} placeholder="Netflix, rent, gym…" />
+            <input id="item-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!item} autoComplete="off" maxLength={100} placeholder="Netflix, Spotify, gym…" />
           </Field>
           {matches.length > 0 && (
             <div className="suggestions full">
               {matches.map(([n, category, site]) => (
-                <button type="button" key={n} className="chip" onClick={() => { setName(n); set({ category, url: site && `https://${site}` }) }}><Tile name={n} small />{n}</button>
+                <button type="button" key={n} className="chip" onClick={() => { setName(n); set({ category, type: usualType(category), url: site && `https://${site}` }) }}><Tile name={n} small />{n}</button>
               ))}
             </div>
           )}
@@ -89,8 +94,13 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
               <Field label="Unit"><select id="item-unit" value={form.unit} onChange={(e) => set({ unit: e.target.value as Unit })}>{['day', 'week', 'month', 'year'].map((u) => <option key={u} value={u}>{u}s</option>)}</select></Field>
             </div>
           )}
+          <Field label="Type">
+            <select id="item-type" value={form.type} onChange={(e) => set({ type: e.target.value as ItemInput['type'] })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+          </Field>
           <Field label="Category">
-            <select id="item-category" value={form.category} onChange={(e) => set({ category: e.target.value as ItemInput['category'] })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+            <select id="item-category" value={form.category} onChange={(e) => set({ category: e.target.value as ItemInput['category'], type: usualType(e.target.value) })}>
+              {TYPES.map((t) => <optgroup key={t} label={t}>{[...new Set([...OFFERED_CATEGORIES, ...EXTRA_CATEGORIES, form.category])].filter((c) => usualType(c) === t).map((c) => <option key={c}>{c}</option>)}</optgroup>)}
+            </select>
           </Field>
           <Field label="For">
             <select id="item-owner" value={form.ownerId} onChange={(e) => set({ ownerId: e.target.value })}>
@@ -98,6 +108,7 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </Field>
+          <Field label="Paid to"><input id="item-payee" value={form.payee} maxLength={60} onChange={(e) => set({ payee: e.target.value })} placeholder={name.trim() || 'Same as the name'} /></Field>
           <Field label="Paid with"><input id="item-pay" value={form.payWith} maxLength={60} onChange={(e) => set({ payWith: e.target.value })} placeholder="Visa 4411" /></Field>
           <Field label="Status">
             <select id="item-status" value={form.status} onChange={(e) => set({ status: e.target.value as ItemInput['status'] })}>
@@ -114,10 +125,11 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
                 </label>
               ))}
             </div>
+            {item && item.status === 'active' && <button type="button" className="button small add-reminder" onClick={() => setReminding(true)}><CalendarPlus size={16} />Add to my phone's calendar</button>}
           </fieldset>
           <div className="full check-group">
             <Check label="Paid automatically" hint="Turn off for bills you pay yourself. They stay on your list until you mark them paid." checked={form.autoPay} onChange={(autoPay) => set({ autoPay })} />
-            <Check label="Free trial until the first charge" checked={form.trial} onChange={(trial) => set({ trial })} />
+            <Check label="Free trial until the first charge" hint="Adds reminders 1 and 3 days before, so you can cancel in time." checked={form.trial} onChange={(trial) => set({ trial, remindDays: trial ? [...new Set([1, 3, ...form.remindDays] as ItemInput['remindDays'])].sort((a, b) => a - b) : form.remindDays })} />
           </div>
           <details className="full" open={Boolean(item && (item.url || item.notes || item.endsOn))}>
             <summary>End date, website and notes</summary>
@@ -135,6 +147,7 @@ export function ItemForm({ item, onClose }: { item?: Item; onClose(): void }) {
           <button className="button primary" disabled={busy}>{item ? 'Save changes' : 'Add expense'}</button>
         </footer>
       </form>
+      {reminding && item && <AddReminder item={item} onClose={() => setReminding(false)} />}
       {deleting && item && (
         <Confirm title={`Delete ${item.name}?`} action="Delete" onClose={() => setDeleting(false)} onConfirm={async () => {
           if (await run(() => backend.deleteItem(item.id), `${item.name} deleted`)) onClose()

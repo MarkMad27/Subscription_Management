@@ -78,14 +78,21 @@ export function convert(amount: number, from: string, to: string, { rates }: Rat
   return a && b ? (amount / a) * b : amount
 }
 
+export const isTrial = (item: Item, today: string) => item.trial && item.status === 'active' && item.firstDate > today
+/** Active and costing nothing right now: a free plan, or a trial that is still running. */
+export const isFree = (item: Item, today: string) => item.status === 'active' && (item.amount === 0 || isTrial(item, today))
+export const payeeOf = (item: Item) => item.payee || item.name
+
 export interface Charge { item: Item; date: string; amount: number; currency: string; paid: boolean }
 
+/** Every charge in a period, in date order. Free plans have nothing to charge, so they are left out. */
 export function charges(items: Item[], from: string, to: string): Charge[] {
   return items
     .flatMap((item) => occurrences(item, from, to).map((date) => {
       const price = priceOn(item, date)
       return { item, date, amount: price.amount, currency: price.currency, paid: item.paid.includes(date) }
     }))
+    .filter((c) => c.amount > 0)
     .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount)
 }
 

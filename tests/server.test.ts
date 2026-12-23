@@ -7,7 +7,7 @@ import { openDb, type Db } from '../server/db'
 import { isPushEndpoint, sendDueReminders } from '../server/reminders'
 import { Store } from '../server/store'
 import { addDays, todayIn } from '../shared/schedule'
-import type { Me, Snapshot } from '../shared/types'
+import type { Item, Me, Snapshot } from '../shared/types'
 
 let db: Db, store: Store, server: Server, base: string
 const pushed: string[] = []
@@ -115,10 +115,36 @@ describe('households', () => {
 
     const { feedPath } = await guest.home(id)
     expect((await fetch(base + feedPath)).status).toBe(200)
+    const reminder = `${base}${feedPath.replace('.ics', '')}/${item.id}.ics`
+    expect(await (await fetch(reminder)).text()).toContain('RRULE:FREQ=MONTHLY')
+    expect((await fetch(reminder.replace(item.id, 'other'))).status).toBe(404)
     await owner.send('DELETE', `/households/${id}/members/${guestAccount.me.id}`)
     expect((await guest.send('GET', `/households/${id}`)).status).toBe(404)
     expect((await fetch(base + feedPath)).status).toBe(404)
+    expect((await fetch(reminder)).status).toBe(404)
     expect((await owner.home(id)).items.every((i) => i.ownerId === '')).toBe(true)
+  })
+
+  it('turns away rent and utilities, but lets stored ones be edited', async () => {
+    const browser = new Browser()
+    const { id } = await browser.signUp('Essie')
+    const refused = await browser.send('POST', `/households/${id}/items`, expense({ name: 'Rent', category: 'Other' }))
+    expect([refused.status, refused.body.error]).toEqual([400, expect.stringContaining('left out')])
+    expect((await browser.send('POST', `/households/${id}/import`, { items: [expense(), expense({ category: 'Utilities' })] })).status).toBe(400)
+    const { body } = await browser.send('POST', `/households/${id}/items`, expense())
+    expect((await browser.send('PUT', `/households/${id}/items/${body.id}`, { ...body, category: 'Housing' })).status).toBe(400)
+    await (await store.household(id))!.changeItem(body.id, (item) => ({ ...item, name: 'Rent', category: 'Housing' }))
+    expect((await browser.send('PUT', `/households/${id}/items/${body.id}`, { ...body, name: 'Rent', category: 'Housing', status: 'paused' })).status).toBe(200)
+  })
+
+  it('gives a type to expenses saved before types existed', async () => {
+    const browser = new Browser()
+    const { id } = await browser.signUp('Olden')
+    const { body } = await browser.send('POST', `/households/${id}/items`, expense({ category: 'Loans' }))
+    expect(body.type).toBe('Non-discretionary')
+    const household = (await store.household(id))!
+    await household.changeItem(body.id, ({ type: _type, payee: _payee, ...old }) => old as Item)
+    expect((await browser.home(id)).items[0]).toMatchObject({ type: 'Non-discretionary', payee: '' })
   })
 
   it('does not let two people overwrite each other', async () => {
@@ -170,7 +196,7 @@ describe('reminders', () => {
     const { id } = await browser.signUp('Nora')
     const subscribed = await browser.send('POST', '/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/nora', keys: { p256dh: 'a', auth: 'b' } })
     expect(subscribed.body.delivered).toBe(1)
-    await browser.send('POST', `/households/${id}/items`, expense({ name: 'Rent', firstDate: addDays(today, 3), remindDays: [3], autoPay: false }))
+    await browser.send('POST', `/households/${id}/items`, expense({ name: 'Hosting', firstDate: addDays(today, 3), remindDays: [3], autoPay: false }))
     await browser.send('POST', `/households/${id}/items`, expense({ name: 'Later', firstDate: addDays(today, 5), remindDays: [3] }))
     pushed.length = 0
     await sendDueReminders(store, send, new Date(`${today}T08:00:00Z`))
@@ -178,6 +204,6 @@ describe('reminders', () => {
     await sendDueReminders(store, async () => { throw new Error('network down') }, new Date(`${today}T09:30:00Z`))
     await sendDueReminders(store, send, new Date(`${today}T10:00:00Z`))
     await sendDueReminders(store, send, new Date(`${today}T11:00:00Z`))
-    expect(pushed).toEqual(['Rent is due in 3 days'])
+    expect(pushed).toEqual(['Hosting is due in 3 days'])
   })
 })

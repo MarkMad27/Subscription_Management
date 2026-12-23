@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { defineConfig, type Plugin } from 'vite'
@@ -18,6 +19,8 @@ const previewPage: Plugin = {
 export default defineConfig(({ mode }) => ({
   plugins: mode === 'preview' ? [react(), previewPage, viteSingleFile()] : [react()],
   define: { __PREVIEW__: JSON.stringify(mode === 'preview') },
+  // Optional parts of jsPDF that this app never uses.
+  resolve: { alias: Object.fromEntries(['html2canvas', 'canvg', 'dompurify'].map((name) => [name, fileURLToPath(new URL('./src/stub.ts', import.meta.url))])) },
   publicDir: mode === 'preview' ? false : 'public',
   build: { outDir: mode === 'preview' ? 'dist-preview' : 'dist/client', emptyOutDir: true },
 }))

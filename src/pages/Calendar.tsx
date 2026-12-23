@@ -69,7 +69,7 @@ export function Calendar({ onOpen }: { onOpen(item: Item): void }) {
 }
 
 function ConnectCalendar({ onClose }: { onClose(): void }) {
-  const { feedPath, settings, items, today, backend, run, say } = useHousehold()
+  const { feedPath, settings, allItems: items, today, backend, run, say } = useHousehold()
   const [resetting, setResetting] = useState(false)
   const address = `${location.origin}${feedPath}`
   return (
@@ -86,7 +86,7 @@ function ConnectCalendar({ onClose }: { onClose(): void }) {
           </>
         )}
         <h3>Reminders</h3>
-        <p>Each renewal carries the reminders you chose for it. Apple Calendar can play them if you leave “Remove Alerts” off when subscribing. Google Calendar uses its own notification settings for subscribed calendars, so set those there or turn on notifications under Household.</p>
+        <p>Each renewal carries the reminders you chose for it. Apple Calendar can play them if you leave “Remove Alerts” off when subscribing. Google Calendar does not play them for subscribed calendars. On Android, open Renewals and tap the calendar button next to an expense to add its reminder instead.</p>
         {!__PREVIEW__ && <button className="button" onClick={() => download('duebook-renewals.ics', buildCalendar(settings.name, items, today), 'text/calendar')}>Download as a file instead</button>}
       </div>
       {resetting && <Confirm title="Get a new calendar link?" action="Replace link" onClose={() => setResetting(false)} onConfirm={() => void run(() => backend.resetFeed(), 'Your old link no longer works')}>

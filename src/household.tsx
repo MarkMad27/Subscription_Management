@@ -1,10 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { charges, convert, todayIn, type Charge } from '../shared/schedule'
-import type { Me, Snapshot } from '../shared/types'
+import type { ExpenseType, Item, Me, Snapshot } from '../shared/types'
 import { ApiError, type Backend } from './backend'
+
+export type Scope = ExpenseType | 'all'
 
 interface Household extends Snapshot {
   me: Me
+  /** Everything in the household. `items` holds only the type being looked at. */
+  allItems: Item[]
+  scope: Scope
+  setScope(scope: Scope): void
   backend: Backend
   today: string
   canEdit: boolean
@@ -38,6 +44,7 @@ export function HouseholdProvider({ backend, me, onSignedOut, onGone, children }
   const [data, setData] = useState<Snapshot>()
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
+  const [scope, setScope] = useState<Scope>('Discretionary')
   const [toast, setToast] = useState<{ text: string; problem: boolean }>()
   const [today, setToday] = useState(todayIn())
   const latest = useRef(0)
@@ -80,11 +87,12 @@ export function HouseholdProvider({ backend, me, onSignedOut, onGone, children }
     const say = (text: string, problem = false) => setToast({ text, problem })
     const home = data.settings.currency
     const toHome = (amount: number, currency: string) => convert(amount, currency, home, data.rates)
+    const items = scope === 'all' ? data.items : data.items.filter((i) => i.type === scope)
     return {
-      ...data, me, backend, today, live, say, toHome,
+      ...data, items, allItems: data.items, scope, setScope, me, backend, today, live, say, toHome,
       canEdit: data.role !== 'viewer',
       money: (amount, opts) => formatMoney(amount, home, opts?.whole),
-      chargesBetween: (from, to) => charges(data.items, from, to).map((c) => ({ ...c, home: toHome(c.amount, c.currency) })),
+      chargesBetween: (from, to) => charges(items, from, to).map((c) => ({ ...c, home: toHome(c.amount, c.currency) })),
       personName: (id) => data.members.find((m) => m.id === id)?.name ?? 'Everyone',
       async run(work, done) {
         try {
@@ -99,7 +107,7 @@ export function HouseholdProvider({ backend, me, onSignedOut, onGone, children }
         }
       },
     }
-  }, [data, me, backend, today, live, refresh])
+  }, [data, me, backend, today, live, refresh, scope])
 
   if (!value) {
     return (

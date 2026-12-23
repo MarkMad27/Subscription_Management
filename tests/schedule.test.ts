@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCalendar } from '../shared/ics'
-import { addMonths, charges, convert, createItem, nextDate, occurrences, overdue, perMonth, todayIn, updateItem } from '../shared/schedule'
+import { addMonths, charges, convert, createItem, isFree, isTrial, nextDate, occurrences, overdue, perMonth, todayIn, updateItem } from '../shared/schedule'
 import { ItemInput, type Item } from '../shared/types'
 
 const input = (patch: Partial<ItemInput> = {}) => ItemInput.parse({ name: 'Test', amount: 10, currency: 'USD', unit: 'month', every: 1, firstDate: '2026-01-31', category: 'Other', ...patch })
@@ -69,6 +69,16 @@ describe('schedule', () => {
     const now = new Date('2026-06-01T23:30:00Z')
     expect(todayIn('Asia/Tokyo', now)).toBe('2026-06-02')
     expect(todayIn('America/New_York', now)).toBe('2026-06-01')
+  })
+})
+
+describe('free plans and trials', () => {
+  it('counts them as free, and leaves zero amounts out of charges', () => {
+    const plan = make({ amount: 0 })
+    const trial = make({ trial: true, firstDate: '2026-02-10' })
+    expect([isFree(plan, '2026-02-01'), isFree(trial, '2026-02-01'), isTrial(trial, '2026-02-01')]).toEqual([true, true, true])
+    expect([isFree(trial, '2026-02-10'), isFree({ ...trial, status: 'cancelled' }, '2026-02-01')]).toEqual([false, false])
+    expect(charges([plan, trial], '2026-01-01', '2026-03-31').map((c) => c.date)).toEqual(['2026-02-10', '2026-03-10'])
   })
 })
 

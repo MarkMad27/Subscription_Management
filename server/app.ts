@@ -3,7 +3,8 @@ import express, { type NextFunction, type Request, type RequestHandler, type Res
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import { z } from 'zod'
-import { buildCalendar } from '../shared/ics'
+import { BLOCKED_MESSAGE, isBlocked } from '../shared/blocked'
+import { buildCalendar, buildReminder } from '../shared/ics'
 import { createItem, occurrences, todayIn, updateItem } from '../shared/schedule'
 import { DateString, HouseholdSettings, ItemInput, Role, type Item, type Me, type Snapshot } from '../shared/types'
 import { checkPassword, hashPassword, hashToken, newRecoveryCode, newToken, normalizeRecoveryCode } from './crypto'
@@ -56,6 +57,15 @@ export function createApp(store: Store, { production, trustProxy = 0, pushKey, s
     if (!household) { res.status(404).send('This calendar link is no longer valid.'); return }
     res.type('text/calendar').set('Cache-Control', 'private, no-store')
     res.send(buildCalendar(household.settings.name, await household.items(), todayIn(household.settings.timezone)))
+  })
+
+  app.get('/calendar/:token/:file', rateLimit({ windowMs: 60_000, limit: 60 }), async (req, res) => {
+    const [row] = await db.query('select household_id from memberships where feed_hash = $1', [hashToken(String(req.params.token))])
+    const household = row && (await store.household(row.household_id))
+    const item = (await household?.items())?.find((i) => `${i.id}.ics` === req.params.file)
+    const reminder = item && household && buildReminder(item, todayIn(household.settings.timezone))
+    if (!reminder) { res.status(404).send('There is no reminder to add for this expense.'); return }
+    res.type('text/calendar').set('Cache-Control', 'private, no-store').send(reminder)
   })
 
   const api = express.Router()
@@ -282,6 +292,7 @@ export function createApp(store: Store, { production, trustProxy = 0, pushKey, s
   }
 
   async function add(household: Household, inputs: ItemInput[]) {
+    if (inputs.some((input) => isBlocked(input))) throw new Problem(400, BLOCKED_MESSAGE)
     const [{ count }] = await db.query('select count(*)::int as count from items where household_id = $1', [household.id])
     if (count + inputs.length > MAX_ITEMS) throw new Problem(400, `A household can hold ${MAX_ITEMS} expenses`)
     const today = todayIn(household.settings.timezone)
@@ -318,6 +329,8 @@ export function createApp(store: Store, { production, trustProxy = 0, pushKey, s
     const item = await household.changeItem(String(req.params.itemId), (current) => {
       if (current.rev !== rev) throw new Problem(409, 'Someone else just changed this expense. Close this form and open it again to see their version.')
       before = current
+      // One that was already stored can still be edited, paused or cancelled.
+      if (isBlocked(input) && !isBlocked(current)) throw new Problem(400, BLOCKED_MESSAGE)
       return updateItem(current, input, today, correction)
     })
     if (!item || !before) throw new Problem(404, 'This expense was deleted')
