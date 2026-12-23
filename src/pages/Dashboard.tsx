@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { AlertTriangle, Hourglass, PiggyBank, TrendingUp } from 'lucide-react'
 import { addDays, addMonths, cycleLabel, daysBetween, isFree, isTrial, monthKey, overdue, payeeOf, perMonth } from '../../shared/schedule'
 import type { Item } from '../../shared/types'
+import { Pie } from '../components/Pie'
 import { Empty, Panel, Tile } from '../components/ui'
 import { formatDate, formatMoney, useHousehold } from '../household'
 
@@ -105,7 +106,7 @@ function MonthChart({ selected, onSelect }: { selected: string; onSelect(month: 
 }
 
 export interface BarRow { label: string; value: number }
-const share = (part: number) => (part > 0 && part < 0.005 ? '<1%' : `${Math.round(part * 100)}%`)
+export const share = (part: number) => (part > 0 && part < 0.005 ? '<1%' : `${Math.round(part * 100)}%`)
 
 /** The total, then labelled horizontal bars. `note` says which period the total covers. */
 export function Bars({ rows, note }: { rows: BarRow[]; note: string }) {
@@ -135,7 +136,7 @@ export const sumBy = (list: { item: Item; home: number }[], label: (item: Item) 
   [...Map.groupBy(list, (c) => label(c.item))].map(([key, rows]) => ({ label: key, value: rows.reduce((sum, c) => sum + c.home, 0) })).sort((a, b) => b.value - a.value)
 
 /** Keeps the largest rows and adds the others together. */
-const shorten = (rows: BarRow[]) =>
+export const shorten = (rows: BarRow[]) =>
   rows.length > 7 ? [...rows.slice(0, 6), { label: 'Everything else', value: rows.slice(6).reduce((sum, r) => sum + r.value, 0) }] : rows
 
 const sum = (list: { home: number }[]) => list.reduce((total, c) => total + c.home, 0)
@@ -240,11 +241,11 @@ export function Dashboard({ period, onPeriod, onOpen, onAdd, onImport }: { perio
             ) : <Empty title="Nothing in the next 45 days" />}
           </Panel>
         </div>
-        <Panel title="Where it goes"><Bars note={note} rows={shorten(sumBy(inMonth, (i) => i.category))} /></Panel>
-        <Panel title="Who gets paid"><Bars note={note} rows={shorten(sumBy(inMonth, payeeOf))} /></Panel>
+        <Panel title="By Payee"><Bars note={note} rows={shorten(sumBy(inMonth, payeeOf))} /></Panel>
+        <Panel title="By Category"><Bars note={note} rows={shorten(sumBy(inMonth, (i) => i.category))} /></Panel>
         <div className="panel-stack">
-          <Panel title="Who it is for"><Bars note={note} rows={shorten(sumBy(inMonth, (i) => personName(i.ownerId)))} /></Panel>
-          <Panel title="How it is paid"><Bars note={note} rows={shorten(sumBy(inMonth, (i) => i.payWith || 'Not set'))} /></Panel>
+          <Panel title="By User"><Pie note={note} rows={shorten(sumBy(inMonth, (i) => personName(i.ownerId)))} /></Panel>
+          <Panel title="By Payment method"><Bars note={note} rows={shorten(sumBy(inMonth, (i) => i.payWith || 'Not set'))} /></Panel>
         </div>
         <Panel title="Latest changes" className="span-all" aside={<span className={h.live ? 'live on' : 'live'}>{h.live ? 'Live' : 'Reconnecting'}</span>}>
           {activity.length ? (

@@ -7,6 +7,8 @@ export interface Section {
   columns: { label: string; kind: Kind }[]
   rows: (string | number)[][]
   total?: number
+  /** One colour per row. The PDF then draws a pie instead of bars. */
+  colors?: string[]
 }
 interface ReportInfo { file: string; household: string; period: string; currency: string }
 
@@ -63,26 +65,48 @@ export async function savePdf(sections: Section[], { file, household, period, cu
     return `${text.trimEnd()}…`
   }
 
-  sections.forEach(({ title, columns, rows, total }, index) => {
-    if (index === 0 || y + 150 > bottom) { if (index) doc.addPage(); y = 64 } else y += 36
+  sections.forEach(({ title, columns, rows, total, colors }, index) => {
+    if (index === 0 || y + (colors ? 300 : 150) > bottom) { if (index) doc.addPage(); y = 64 } else y += 36
     write(title, left, y, { size: 18, bold: true })
     if (total !== undefined) write(`${number.format(total)} ${currency}`, right, y, { size: 14, bold: true, end: true })
     write(`${household}, ${period}`, left, (y += 18), { color: SOFT })
     y += 26
+
+    const shareAt = columns.findIndex((c) => c.kind === 'share')
+    if (colors) {
+      const radius = 60, x = left + radius, middle = y + radius - 8
+      let turn = 0
+      rows.forEach((row, i) => {
+        const part = Number(row[shareAt]), steps = Math.max(2, Math.ceil(part * 180))
+        const edge = Array.from({ length: steps + 1 }, (_, n) => {
+          const angle = (turn + (part * n) / steps) * 2 * Math.PI
+          return [x + radius * Math.sin(angle), middle - radius * Math.cos(angle)]
+        })
+        doc.setFillColor(colors[i]).setDrawColor('#ffffff').setLineWidth(rows.length > 1 ? 1.5 : 0)
+        doc.moveTo(x, middle)
+        for (const [px, py] of edge) doc.lineTo(px, py)
+        doc.close()
+        if (rows.length > 1) doc.fillStroke()
+        else doc.fill()
+        turn += part
+      })
+      doc.setLineWidth(0.75)
+      y += radius * 2 + 20
+    }
 
     const widths = columns.map((c, i) => (i === 0 ? 2.6 : { text: 1.7, code: 1.15, money: 1.1, count: 0.9, share: 0.8 }[c.kind]))
     const unit = (right - left) / widths.reduce((a, b) => a + b)
     const starts = widths.map((_, i) => left + unit * widths.slice(0, i).reduce((a, b) => a + b, 0))
     const cell = (text: string, i: number, options = {}) => {
       const end = !['text', 'code'].includes(columns[i].kind)
-      write(fit(text, widths[i] * unit - 6), end ? starts[i] + widths[i] * unit : starts[i] + (columns[i].kind === 'code' ? 8 : 0), y, { ...options, end })
+      write(fit(text, widths[i] * unit - 6), end ? starts[i] + widths[i] * unit : starts[i] + (columns[i].kind === 'code' ? 8 : colors && i === 0 ? 16 : 0), y, { ...options, end })
     }
     const head = () => { columns.forEach((c, i) => cell(c.label, i, { color: SOFT })); y += 18 }
     head()
-    const shareAt = columns.findIndex((c) => c.kind === 'share')
-    const largest = shareAt < 0 ? 0 : Math.max(...rows.map((r) => Number(r[shareAt])))
-    for (const row of rows) {
+    const largest = shareAt < 0 || colors ? 0 : Math.max(...rows.map((r) => Number(r[shareAt])))
+    for (const [at, row] of rows.entries()) {
       if (y + 16 > bottom) { doc.addPage(); y = 64; head() }
+      if (colors) doc.setFillColor(colors[at]).rect(left, y - 8, 9, 9, 'F')
       row.forEach((value, i) => {
         const { kind } = columns[i]
         cell(typeof value === 'string' ? value : kind === 'money' ? number.format(value) : kind === 'share' ? `${(value * 100).toFixed(1)}%` : String(value), i)

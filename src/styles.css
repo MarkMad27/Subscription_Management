@@ -207,6 +207,15 @@ main { width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 32px 6
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
 .bar-value { font-weight: 600; }
 .bar-value small { display: inline-block; min-width: 2.6em; text-align: right; }
+.pie { display: flex; align-items: center; gap: 20px; }
+.pie svg { flex: none; width: 128px; }
+.pie path { stroke: var(--raised); stroke-width: 1.6; }
+.pie ul { display: grid; flex: 1; gap: 10px; }
+.pie li { display: flex; gap: 8px; }
+.pie li .key { flex: none; margin-top: 6px; }
+.pie .bar-value { display: block; }
+.pie .bar-value small { min-width: 0; margin-left: 4px; }
+.pie.picking :is(path, li):not(.on) { opacity: 0.4; }
 .bar-track { grid-column: 1 / -1; height: 8px; }
 .bar-track span { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--bar); }
 .feed { display: grid; gap: 10px; }
@@ -244,12 +253,14 @@ main { width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 32px 6
 .copy-row { display: flex; gap: 8px; }
 
 /* Reports */
-.export { display: flex; flex: none; gap: 4px; }
-.export button { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 0.875rem; font-weight: 600; }
-.export button:hover { background: var(--wash); }
+.download { position: relative; flex: none; margin: -8px -10px -8px 0; }
+.download-menu { position: absolute; z-index: 5; top: 100%; right: 0; display: grid; min-width: 140px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); }
+.download-menu button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; text-align: left; font-weight: 600; white-space: nowrap; }
+.download-menu button:hover { background: var(--wash); }
 .report .grid { align-items: stretch; }
 .report .panel-head { align-items: center; }
-.whole-report { align-self: center; }
+.whole-report { display: flex; align-items: center; gap: 4px; }
+.whole-report .download { margin: 0; }
 .report { display: grid; gap: 16px; }
 .report .filters { margin: 0; }
 .report-head { margin-block: 8px; }
@@ -370,5 +381,5 @@ summary { padding-block: 8px; font-weight: 600; cursor: pointer; }
   .shell { display: block; }
   main { max-width: none; padding: 0; }
   .panel { break-inside: avoid; }
-  .bar-track span { print-color-adjust: exact; }
+  .bar-track span, .pie .key { print-color-adjust: exact; }
 }

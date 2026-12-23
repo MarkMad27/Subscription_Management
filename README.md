@@ -4,13 +4,13 @@ Track the subscriptions your household pays for, from streaming and software to 
 
 ## What it does
 
-- **Dashboard**: active and free subscriptions, monthly and annual cost, budget, the next 30 days, free trials, price rises, and spending by category, payee, person and payment method for this month or an earlier one.
+- **Dashboard**: active and free subscriptions, monthly and annual cost, budget, the next 30 days, free trials, price rises, and spending by payee, category, user and payment method for this month or an earlier one.
 - **Type and category**: every expense is discretionary or non-discretionary, with a category below that, and one filter for the whole app.
 - **Focus on discretionary spending**: the app opens on it. Home, car, health and life insurance, mobile phone plan, home internet and home security monitoring are ready-made categories under Non-discretionary. Rent and utilities are turned away for now, also in imports. Set `BLOCK_RENT_AND_UTILITIES` to `false` in `shared/blocked.ts` to allow them.
 - **Renewals**: everything that is due, grouped by week and month. Bills you pay by hand stay listed until marked paid.
 - **Calendar**: a month view, plus a private link that keeps Apple Calendar, Google Calendar or Outlook up to date.
 - **Expenses**: add by hand, or import `.xlsx` and `.csv` files with a review step.
-- **Reports**: any period, exported to Excel, CSV or PDF, as a whole or one section at a time.
+- **Reports**: any period, downloaded as Excel, PDF or CSV, as a whole or one section at a time.
 - **Households**: several people, each with their own sign-in, as owner, editor or viewer. Someone can belong to more than one household, for example a shared one and a personal one.
 - **Calendar reminders**: add a repeating reminder for any expense to the calendar on an iPhone or Android phone.
 - **Notifications**: phone and browser notifications before a renewal, on the days you choose.
