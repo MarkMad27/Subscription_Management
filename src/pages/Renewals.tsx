@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, ExternalLink } from 'lucide-react'
+import { CalendarPlus, Check, ExternalLink } from 'lucide-react'
 import { addDays, addMonths, cycleLabel, monthKey, overdue, priceOn } from '../../shared/schedule'
 import type { Item } from '../../shared/types'
+import { AddReminder } from '../components/AddReminder'
 import { Empty, Tile } from '../components/ui'
 import { formatDate, formatMoney, useHousehold } from '../household'
 import { whenLabel } from './Dashboard'
@@ -9,6 +10,7 @@ import { whenLabel } from './Dashboard'
 export function Renewals({ onOpen }: { onOpen(item: Item): void }) {
   const { items, today, chargesBetween, money, toHome, backend, run, canEdit } = useHousehold()
   const [months, setMonths] = useState(3)
+  const [reminding, setReminding] = useState<Item>()
   const late = items.flatMap((item) => overdue(item, today).map((date) => {
     const { amount, currency } = priceOn(item, date)
     return { item, date, amount, currency, paid: false, home: toHome(amount, currency) }
@@ -39,8 +41,9 @@ export function Renewals({ onOpen }: { onOpen(item: Item): void }) {
                   <span className="date-block"><b>{Number(c.date.slice(8))}</b>{formatDate(c.date, { month: 'short' })}</span>
                   <Tile name={c.item.name} />
                   <span className="grow"><strong>{c.item.name}{c.item.trial && c.date === c.item.firstDate && <small className="tag">Trial ends</small>}</strong><small>{whenLabel(today, c.date)}, {cycleLabel(c.item).toLowerCase()}</small></span>
-                  <span className="end"><b>{formatMoney(c.amount, c.currency)}</b><small>{c.item.payWith}</small></span>
+                  <span className="end"><b>{formatMoney(c.amount, c.currency)}</b><small className="pay">{c.item.payWith}</small></span>
                 </button>
+                <button className="icon-button" onClick={() => setReminding(c.item)} aria-label={`Add ${c.item.name} to my calendar`} title="Add to my calendar"><CalendarPlus size={18} /></button>
                 {c.item.url && <a className="icon-button wide-only" href={c.item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open the ${c.item.name} website`}><ExternalLink size={18} /></a>}
                 {!c.item.autoPay && canEdit && (
                   <button className={c.paid ? 'button small done' : 'button small'} aria-pressed={c.paid} onClick={() => void run(() => backend.setPaid(c.item.id, c.date, !c.paid), c.paid ? 'Marked as not paid' : `${c.item.name} marked as paid`)}>
@@ -52,6 +55,7 @@ export function Renewals({ onOpen }: { onOpen(item: Item): void }) {
           </ul>
         </section>
       )) : <Empty title="No renewals in this period" />}
+      {reminding && <AddReminder item={reminding} onClose={() => setReminding(undefined)} />}
     </>
   )
 }

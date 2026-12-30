@@ -1,7 +1,7 @@
 # One-click setup on Render. DATABASE_URL is asked for during setup (see README).
 services:
   - type: web
-    name: duebook
+    name: duekeeper
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build

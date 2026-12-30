@@ -63,6 +63,15 @@ export function Check({ label, hint, checked, onChange, disabled }: { label: str
   )
 }
 
+/** Hands over a file. Inside the preview, the page around it has to do the saving. */
+export async function saveFile(name: string, data: Blob) {
+  if (!__PREVIEW__) return download(name, data)
+  const host = (window as { claude?: { use(name: string): Promise<{ save(file: { filename: string; data: Blob }): Promise<unknown> } | null> } }).claude
+  const downloads = await host?.use('downloads')
+  if (!downloads) throw new Error('Downloads are not available in this view')
+  await downloads.save({ filename: name, data })
+}
+
 export function download(name: string, content: Blob | string, type = 'text/plain') {
   const url = URL.createObjectURL(typeof content === 'string' ? new Blob([content], { type }) : content)
   const link = Object.assign(document.createElement('a'), { href: url, download: name })

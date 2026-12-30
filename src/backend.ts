@@ -25,7 +25,7 @@ export async function call<T = unknown>(method: string, path: string, body?: unk
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
-      method, headers: { 'X-Requested-With': 'duebook', ...(body !== undefined && { 'Content-Type': 'application/json' }) },
+      method, headers: { 'X-Requested-With': 'duekeeper', ...(body !== undefined && { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {

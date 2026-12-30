@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { HouseholdSettings, type Activity, type Item, type Member, type Role } from '../shared/types'
+import { HouseholdSettings, usualType, type Activity, type Item, type Member, type Role } from '../shared/types'
 import { hashToken, newToken, open, seal, type Vault } from './crypto'
 import type { Db, Query } from './db'
 
@@ -40,7 +40,11 @@ export class Household {
   constructor(readonly id: string, private key: Buffer, readonly settings: HouseholdSettings, private store: Store) {}
 
   private get query() { return this.store.db.query }
-  private openItem = (row: { id: string; data: string }) => open<Item>(this.key, row.data, `item:${this.id}:${row.id}`)
+  private openItem = (row: { id: string; data: string }) => {
+    const item = open<Item>(this.key, row.data, `item:${this.id}:${row.id}`)
+    // Expenses saved before types and payees existed.
+    return { ...item, type: item.type ?? usualType(item.category), payee: item.payee ?? '' }
+  }
   private sealItem = (item: Item) => seal(this.key, item, `item:${this.id}:${item.id}`)
 
   async items(): Promise<Item[]> {

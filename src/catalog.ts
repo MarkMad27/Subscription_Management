@@ -17,9 +17,8 @@ export const CATALOG: [name: string, category: ItemInput['category'], site: stri
   ['Nintendo Switch Online', 'Gaming', 'nintendo.com'], ['Strava', 'Fitness', 'strava.com'], ['Peloton', 'Fitness', 'onepeloton.com'],
   ['Gym membership', 'Fitness', ''], ['Headspace', 'Fitness', 'headspace.com'], ['Amazon Prime', 'Shopping', 'amazon.com'], ['Costco', 'Shopping', 'costco.com'],
   ['HelloFresh', 'Food & delivery', 'hellofresh.com'], ['Uber One', 'Food & delivery', 'uber.com'], ['DoorDash DashPass', 'Food & delivery', 'doordash.com'],
-  ['Mobile phone', 'Phone & internet', ''], ['Home internet', 'Phone & internet', ''], ['Electricity', 'Utilities', ''], ['Gas', 'Utilities', ''],
-  ['Water', 'Utilities', ''], ['Rent', 'Housing', ''], ['Mortgage', 'Housing', ''], ['Property tax', 'Housing', ''], ['Home insurance', 'Insurance', ''],
-  ['Car insurance', 'Insurance', ''], ['Health insurance', 'Insurance', ''], ['Life insurance', 'Insurance', ''], ['Car payment', 'Loans', ''],
-  ['Student loan', 'Loans', ''], ['Transit pass', 'Transport', ''], ['Duolingo', 'Education', 'duolingo.com'], ['Coursera', 'Education', 'coursera.org'],
-  ['Childcare', 'Childcare', ''], ['Domain name', 'Software', ''], ['Web hosting', 'Software', ''],
+  ['Home insurance', 'Home insurance', ''], ['Car insurance', 'Car insurance', ''], ['Health insurance', 'Health insurance', ''],
+  ['Life insurance', 'Life insurance', ''], ['Mobile phone plan', 'Mobile phone plan', ''], ['Home internet', 'Home internet', ''],
+  ['Home security monitoring', 'Home security monitoring', ''], ['Duolingo', 'Education', 'duolingo.com'], ['Coursera', 'Education', 'coursera.org'],
+  ['Domain name', 'Software', ''], ['Web hosting', 'Software', ''],
 ]
