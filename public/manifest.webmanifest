@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Duebook",
-  "short_name": "Duebook",
+  "name": "Duekeeper",
+  "short_name": "Duekeeper",
   "description": "Track every subscription and recurring bill your household pays.",
   "start_url": "/#dashboard",
   "scope": "/",

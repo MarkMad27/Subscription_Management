@@ -11,7 +11,7 @@ export class Vault {
 
   constructor(secret: string) {
     if (secret.length < 32) throw new Error('APP_ENCRYPTION_KEY must be at least 32 characters')
-    const derive = (use: string) => Buffer.from(hkdfSync('sha256', secret, 'duebook', use, 32))
+    const derive = (use: string) => Buffer.from(hkdfSync('sha256', secret, 'duekeeper', use, 32))
     this.wrapKey = derive('household-keys')
     this.accountKey = derive('accounts')
     this.indexKey = derive('email-index')

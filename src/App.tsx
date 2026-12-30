@@ -106,7 +106,7 @@ export function App() {
       {recoveryCode ? (
         <Dialog title="Save your recovery code" onClose={() => setRecoveryCode('')}>
           <div className="dialog-body prose"><p>If you forget your password, this code is the only way back in. We cannot show it again.</p><p className="code">{recoveryCode}</p></div>
-          <footer className="dialog-foot"><button className="button" onClick={() => download('duebook-recovery-code.txt', `${APP_NAME} recovery code: ${recoveryCode}\n`)}>Download</button><button className="button primary" onClick={() => setRecoveryCode('')}>I saved it</button></footer>
+          <footer className="dialog-foot"><button className="button" onClick={() => download('duekeeper-recovery-code.txt', `${APP_NAME} recovery code: ${recoveryCode}\n`)}>Download</button><button className="button primary" onClick={() => setRecoveryCode('')}>I saved it</button></footer>
         </Dialog>
       ) : invitation && me && !demo ? (
         <Dialog title={`Join ${invitation.household}?`} onClose={() => setInvitation(undefined)}>

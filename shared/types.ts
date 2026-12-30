@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const APP_NAME = 'Duebook'
+export const APP_NAME = 'Duekeeper'
 
 const WANTED = [
   'Streaming', 'Music', 'Software', 'Cloud storage', 'Gaming', 'News & reading', 'Fitness',

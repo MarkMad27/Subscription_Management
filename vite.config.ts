@@ -10,7 +10,7 @@ const previewPage: Plugin = {
     order: 'pre',
     handler: (html) => html
       .replace(/\s*<link rel="(manifest|icon|apple-touch-icon)".*\/>/g, '')
-      .replace('<title>Duebook</title>', `<title>Duebook preview</title>
+      .replace('<title>Duekeeper</title>', `<title>Duekeeper preview</title>
     <meta name="claude:search" content="A clickable preview of a household subscription and recurring bill tracker, filled with sample data. Browse the dashboard, expenses, renewals, calendar and reports, and add, edit or import expenses. Deep green and white personal finance app, similar to SubZen." />`),
   },
 }

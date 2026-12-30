@@ -70,7 +70,7 @@ export function Reports() {
   const attempt = async (work: Promise<unknown>) => {
     try { await work } catch (err) { say((err as Error).message || 'The file could not be saved.', true) }
   }
-  const info = (name: string) => ({ file: `duebook-${name}-${from}-to-${to}`, household: settings.name, period, currency: settings.currency })
+  const info = (name: string) => ({ file: `duekeeper-${name}-${from}-to-${to}`, household: settings.name, period, currency: settings.currency })
   const slug = (text: string) => text.toLowerCase().replaceAll(' ', '-')
   const csv = (section: Section, name: string) => saveFile(`${info(name).file}.csv`, new Blob([toCsv([section.columns.map((c) => c.label), ...section.rows.map((row) => row.map((value, i) => plain(value, section.columns[i].kind)))])], { type: 'text/csv' }))
   const downloads = (section: Section) => {

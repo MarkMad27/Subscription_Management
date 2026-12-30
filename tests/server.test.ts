@@ -24,7 +24,7 @@ afterAll(async () => { server.closeAllConnections(); server.close(); await db.cl
 
 class Browser {
   cookie = ''
-  async send(method: string, path: string, body?: unknown, headers: Record<string, string> = { 'X-Requested-With': 'duebook' }) {
+  async send(method: string, path: string, body?: unknown, headers: Record<string, string> = { 'X-Requested-With': 'duekeeper' }) {
     const res = await fetch(`${base}/api${path}`, { method, headers: { ...headers, 'Content-Type': 'application/json', cookie: this.cookie }, body: body === undefined ? undefined : JSON.stringify(body) })
     const set = res.headers.get('set-cookie')
     if (set) this.cookie = set.split(';')[0]

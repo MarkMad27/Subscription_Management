@@ -68,7 +68,7 @@ export function buildReminder(item: Item, today: string, now = new Date()) {
   if (!series) return undefined
   const title = escape(`${item.name}: ${priceOf(item)}`)
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${APP_NAME}//EN`, 'BEGIN:VEVENT', `UID:${item.id}@duebook`,
+    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${APP_NAME}//EN`, 'BEGIN:VEVENT', `UID:${item.id}@duekeeper`,
     `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d{3}/g, '')}`, `DTSTART;VALUE=DATE:${compact(series.date)}`, `DTEND;VALUE=DATE:${compact(addDays(series.date, 1))}`,
     series.rule, `SUMMARY:${title}`, 'TRANSP:TRANSPARENT',
     ...(item.remindDays.length ? item.remindDays : [1]).flatMap((days) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:${trigger(days)}`, `DESCRIPTION:${title}`, 'END:VALARM']),
@@ -86,7 +86,7 @@ export function buildCalendar(name: string, items: Item[], today: string, now = 
   for (const { item, date, amount, currency, paid } of charges(items, addDays(today, -31), addDays(today, 366))) {
     const price = `${amount.toFixed(2)} ${currency}`
     lines.push(
-      'BEGIN:VEVENT', `UID:${item.id}-${compact(date)}@duebook`, `DTSTAMP:${stamp}`,
+      'BEGIN:VEVENT', `UID:${item.id}-${compact(date)}@duekeeper`, `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${compact(date)}`, `DTEND;VALUE=DATE:${compact(addDays(date, 1))}`,
       `SUMMARY:${escape(`${item.name}: ${price}${paid ? ' (paid)' : ''}`)}`,
       `DESCRIPTION:${escape([item.category, item.payWith && `Paid with ${item.payWith}`, item.autoPay ? 'Renews automatically' : 'Needs to be paid by hand', item.url].filter(Boolean).join('\n'))}`,

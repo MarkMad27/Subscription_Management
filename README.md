@@ -1,4 +1,4 @@
-# Duebook
+# Duekeeper
 
 Track the subscriptions your household pays for, from streaming and software to insurance and the gym, in one private place. It runs as a website and installs on phones from the browser.
 

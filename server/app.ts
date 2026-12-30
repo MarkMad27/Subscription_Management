@@ -73,7 +73,7 @@ export function createApp(store: Store, { production, trustProxy = 0, pushKey, s
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
     // Other websites cannot send this header, so they cannot act on behalf of someone who is signed in here.
-    if (!['GET', 'HEAD'].includes(req.method) && req.get('X-Requested-With') !== 'duebook') throw new Problem(403, 'Request refused')
+    if (!['GET', 'HEAD'].includes(req.method) && req.get('X-Requested-With') !== 'duekeeper') throw new Problem(403, 'Request refused')
     next()
   })
   api.use(rateLimit({ windowMs: 60_000, limit: 600, message: { error: 'Too many requests. Wait a minute and try again.' } }))

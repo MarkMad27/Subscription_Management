@@ -64,7 +64,7 @@ export function ImportDialog({ onClose }: { onClose(): void }) {
     const example = createItem(ItemInput.parse({
       name: 'Netflix', amount: 15.49, currency: settings.currency, unit: 'month', every: 1, firstDate: today, category: 'Streaming', payWith: 'Visa 4411',
     }), 'example', today)
-    void saveFile('duebook-template.csv', new Blob([toCsv(toTable([example], []))], { type: 'text/csv' })).catch(() => setProblem('The template could not be saved here.'))
+    void saveFile('duekeeper-template.csv', new Blob([toCsv(toTable([example], []))], { type: 'text/csv' })).catch(() => setProblem('The template could not be saved here.'))
   }
 
   const setColumn = (field: ImportField, value: string) => {
