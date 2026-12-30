@@ -35,6 +35,8 @@ You need a Postgres database and a place to run the app. These two have free pla
 2. At [Render](https://render.com), choose **New > Blueprint**, pick this repository, and paste the connection string when asked for `DATABASE_URL`.
 3. When it is running, open the service's **Environment** page, copy `APP_ENCRYPTION_KEY`, and keep it somewhere safe such as a password manager. **If this key is lost, nobody can read the stored data again.**
 
+If you move to another service with the same database, copy `APP_ENCRYPTION_KEY` over as well. The app will not start with a different key.
+
 On Render's free plan the app goes to sleep after 15 minutes without visitors. The next visit takes about a minute, and notifications are not sent while it sleeps. A paid instance avoids both. Calendar reminders do not depend on this.
 
 Run a single instance. Live updates are passed along inside one process.

@@ -1,5 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 
+/** Part of every derived key. It is the app's first name and must never change, or stored data becomes unreadable. */
+const KEY_SALT = 'duebook'
+
 /**
  * Two layers of AES-256-GCM. Each household has its own random key, and that key is stored only
  * after being encrypted with a key derived from APP_ENCRYPTION_KEY, which never enters the database.
@@ -11,7 +14,7 @@ export class Vault {
 
   constructor(secret: string) {
     if (secret.length < 32) throw new Error('APP_ENCRYPTION_KEY must be at least 32 characters')
-    const derive = (use: string) => Buffer.from(hkdfSync('sha256', secret, 'duekeeper', use, 32))
+    const derive = (use: string) => Buffer.from(hkdfSync('sha256', secret, KEY_SALT, use, 32))
     this.wrapKey = derive('household-keys')
     this.accountKey = derive('accounts')
     this.indexKey = derive('email-index')

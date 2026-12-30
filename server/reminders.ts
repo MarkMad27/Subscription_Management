@@ -19,7 +19,12 @@ export async function setUpPush({ db, vault }: Store, contact: string) {
   const fresh = vault.sealAccount(generateVAPIDKeys(), 'push-identity')
   await db.query("insert into app_state (key, value) values ('push-identity', $1) on conflict do nothing", [fresh])
   const [row] = await db.query("select value from app_state where key = 'push-identity'")
-  const keys = vault.openAccount<VapidKeys>(row.value, 'push-identity')
+  let keys: VapidKeys
+  try {
+    keys = vault.openAccount(row.value, 'push-identity')
+  } catch {
+    throw new Error('This database was set up with a different APP_ENCRYPTION_KEY. Use the key it was first set up with.')
+  }
   setVapidDetails(contact, keys.publicKey, keys.privateKey)
   return keys.publicKey
 }

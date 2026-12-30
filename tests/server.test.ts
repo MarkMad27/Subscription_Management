@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../server/app'
 import { open, seal, Vault } from '../server/crypto'
 import { openDb, type Db } from '../server/db'
-import { isPushEndpoint, sendDueReminders } from '../server/reminders'
+import { isPushEndpoint, sendDueReminders, setUpPush } from '../server/reminders'
 import { Store } from '../server/store'
 import { addDays, todayIn } from '../shared/schedule'
 import type { Item, Me, Snapshot } from '../shared/types'
@@ -47,6 +47,16 @@ describe('encryption', () => {
     expect(open(key, sealed, 'here')).toEqual({ a: 1 })
     expect(() => open(key, sealed, 'elsewhere')).toThrow()
     expect(() => open(Buffer.alloc(32, 2), sealed, 'here')).toThrow()
+  })
+
+  it('keeps deriving the same keys, so existing data stays readable', () => {
+    expect(new Vault('test-secret-that-is-long-enough-to-use').emailIndex('a@example.com')).toBe('9243fb1a62b2d78e633d8799214303e788a4537e2584b3af5c11c59923627d65')
+  })
+
+  it('refuses to start on a database that belongs to another key', async () => {
+    await setUpPush(store, 'mailto:a@example.com')
+    await expect(setUpPush(new Store(db, new Vault('another-secret-that-is-long-enough')), 'mailto:a@example.com')).rejects.toThrow('different APP_ENCRYPTION_KEY')
+    await setUpPush(store, 'mailto:a@example.com')
   })
 
   it('stores nothing readable in the database', async () => {
