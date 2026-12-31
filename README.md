@@ -11,7 +11,7 @@ Track the subscriptions your household pays for, from streaming and software to 
 - **Calendar**: a month view, plus a private link that keeps Apple Calendar, Google Calendar or Outlook up to date.
 - **Expenses**: add by hand, or import `.xlsx` and `.csv` files with a review step.
 - **Reports**: any period, downloaded as Excel, PDF or CSV, as a whole or one section at a time.
-- **Households**: several people, each with their own sign-in, as owner, editor or viewer. Someone can belong to more than one household, for example a shared one and a personal one. Invitations open in your own email, WhatsApp or messages app, ready to send.
+- **Households**: several people, each with their own sign-in, as owner, editor or viewer. Someone can belong to more than one household, for example a shared one and a personal one. Invitations open in your own email, WhatsApp or messages app, ready to send. **Tell a friend**, in the menu on your name, shares the app itself without giving access to your household.
 - **Calendar reminders**: add a repeating reminder for any expense to the calendar on an iPhone or Android phone.
 - **Tour**: a walk through the two types and the six pages, each with a small example, offered on the first visit and available again from the menu on your name.
 - **Notifications**: phone and browser notifications before a renewal, on the days you choose.

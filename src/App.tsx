@@ -7,6 +7,7 @@ import { AccountMenu } from './components/AccountMenu'
 import { Dialog, download } from './components/ui'
 import { ImportDialog } from './components/ImportDialog'
 import { ItemForm } from './components/ItemForm'
+import { TellFriend } from './components/TellFriend'
 import { Tour, tourSeen } from './components/Tour'
 import { HouseholdProvider, useHousehold, type Scope } from './household'
 import { Calendar } from './pages/Calendar'
@@ -131,6 +132,7 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
   const [editing, setEditing] = useState<Item>()
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [telling, setTelling] = useState(false)
   const [tour, setTour] = useState<'offer' | 'on' | undefined>(() => (tourSeen(backend.demo) ? undefined : 'offer'))
   const [period, setPeriod] = useState('')
   const current = PAGES.find((p) => p.id === page) ?? PAGES[0]
@@ -144,7 +146,7 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
         <nav aria-label="Main">
           {PAGES.map(({ id, label, icon: Icon }) => <a key={id} href={`#${id}`} aria-current={id === current.id ? 'page' : undefined}><Icon size={20} aria-hidden="true" /><span>{label}</span></a>)}
         </nav>
-        <div className="side-foot"><AccountMenu me={me} onTour={() => setTour('on')} onSignedOut={onSignedOut} /></div>
+        <div className="side-foot"><AccountMenu me={me} onTour={() => setTour('on')} onTell={() => setTelling(true)} onSignedOut={onSignedOut} /></div>
       </aside>
       <main>
         {backend.demo && <div className="demo-bar"><p>{onExitDemo ? 'This is sample data. Nothing you change is kept.' : 'You are looking at made-up sample data. Changes disappear when you close the page.'}</p>{onExitDemo && <div className="row"><button className="button small" onClick={() => onExitDemo('login')}>Sign in</button><button className="button small primary" onClick={() => onExitDemo('signup')}>Create account</button></div>}</div>}
@@ -152,7 +154,7 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
           <h1>{current.label}</h1>
           {me.households.length > 1 ? <select id="household-switch" aria-label="Household" value={householdId} onChange={(e) => onSelect(e.target.value)}>{me.households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select> : <span className="muted household-name">{settings.name}</span>}
           {canEdit && <button className="button primary add" onClick={() => setAdding(true)}><Plus size={20} /><span>Add expense</span></button>}
-          <AccountMenu me={me} onTour={() => setTour('on')} onSignedOut={onSignedOut} compact />
+          <AccountMenu me={me} onTour={() => setTour('on')} onTell={() => setTelling(true)} onSignedOut={onSignedOut} compact />
         </header>
         {current.id !== 'household' && allItems.length > 0 && (
           <div className="scope no-print">
@@ -171,6 +173,7 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
       {tour && <Tour key={tour} offer={tour === 'offer'} onClose={() => setTour(undefined)} />}
       {adding && <ItemForm onClose={() => setAdding(false)} />}
       {editing && <ItemForm item={editing} onClose={() => setEditing(undefined)} />}
+      {telling && <TellFriend onClose={() => setTelling(false)} />}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </div>
   )

@@ -33,8 +33,11 @@ const app = createApp(store, { production, pushKey, trustProxy: Number(process.e
 if (production) {
   const client = path.resolve('dist/client')
   app.use('/assets', express.static(path.join(client, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }))
-  app.use(express.static(client, { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }))
-  app.get('/{*page}', (_req, res) => { res.set('Cache-Control', 'no-cache').sendFile(path.join(client, 'index.html')) })
+  // Chat apps show a card for a shared link, and they need the picture's full address. Render provides the site's own.
+  const page = readFileSync(path.join(client, 'index.html'), 'utf8').replace('content="/share.png"', `content="${process.env.RENDER_EXTERNAL_URL ?? ''}/share.png"`)
+  app.get('/share.png', (_req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next() })
+  app.use(express.static(client, { index: false, setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }))
+  app.get('/{*page}', (_req, res) => { res.set('Cache-Control', 'no-cache').type('html').send(page) })
 } else {
   const { createServer } = await import('vite')
   app.use((await createServer({ server: { middlewareMode: true }, appType: 'spa' })).middlewares)
