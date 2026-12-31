@@ -59,7 +59,7 @@ function People({ onLeft }: { onLeft(): void }) {
           {link && (backend.demo ? <p className="note">In your own household you get a private link here, with buttons to send it by email, WhatsApp or text message.</p> : (
             <>
               <SendButtons link={link} title={`Join ${settings.name} on ${APP_NAME}`}
-                text={`I'm inviting you to join "${settings.name}" on ${APP_NAME}, where we keep track of our subscriptions, free trials and renewals in one private place. It shows what we pay, when it's due, and what we could cut. Use this link within 7 days to join. It works once:`} />
+                text={`I'm inviting you to join "${settings.name}" on ${APP_NAME}, where we keep track of our active subscriptions, free trials and renewals all in one private place. It shows what we pay, when it's due, and what we could cut for better and smarter planning. Use this link within 7 days to join. It works once:`} />
               <div className="copy-row"><input id="invite-link" readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.target.select()} /><button className="button" onClick={() => navigator.clipboard.writeText(link).then(() => say('Link copied'), () => say('Select the link and copy it by hand', true))}>Copy</button></div>
               <p className="note">Send it to one person. It works once, for 7 days, and they sign in with their own password.</p>
             </>

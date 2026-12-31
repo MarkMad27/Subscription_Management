@@ -3,7 +3,7 @@ import { APP_NAME } from '../../shared/types'
 import { SendButtons } from './SendButtons'
 import { Dialog } from './ui'
 
-const OVERVIEW = `I'm using ${APP_NAME} to keep track of subscriptions, free trials and renewals in one private place. It shows what you pay, when it's due, and what you could cut. You can use it on your own or with everyone at home.`
+const OVERVIEW = `I'm using ${APP_NAME} to keep track of active subscriptions, free trials and renewals all in one private place. It shows what you pay, when it's due, and what you could cut for better and smarter planning. You can use it on your own or with everyone at home:`
 
 /** Shares the app itself. Unlike an invitation, this gives no access to anyone's household. */
 export function TellFriend({ onClose }: { onClose(): void }) {
