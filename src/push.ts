@@ -29,3 +29,9 @@ export async function turnOffPush() {
   await call('POST', '/push/unsubscribe', { endpoint: subscription.endpoint }).catch(() => {})
   await subscription.unsubscribe()
 }
+
+/** Stops notifications on this device first, because that needs the sign-in. */
+export async function signOut() {
+  await turnOffPush().catch(() => {})
+  await call('POST', '/auth/logout')
+}

@@ -3,7 +3,7 @@ import { APP_NAME, CURRENCIES, type Me } from '../../shared/types'
 import { call } from '../backend'
 import { Field, Tile } from '../components/ui'
 
-type Mode = 'signup' | 'login' | 'recover'
+export type Mode = 'signup' | 'login' | 'recover'
 const TITLES: Record<Mode, string> = { signup: 'Create your account', login: 'Sign in', recover: 'Use your recovery code' }
 const guessCurrency = () => {
   const region = new Intl.Locale(navigator.language).maximize().region ?? ''
@@ -13,8 +13,8 @@ const guessCurrency = () => {
 
 const PICTURE: [string, number][] = [['Netflix', 3], ['iCloud+', 1], ['Spotify', 8], ['Gym membership', 5], ['Disney+', 11], ['Adobe Creative Cloud', 9], ['Car insurance', 13], ['Home internet', 5], ['HelloFresh', 8], ['Mobile phone', 8]]
 
-export function Welcome({ invitation, onSignedIn, onDemo }: { invitation?: { household: string }; onSignedIn(me: Me, recoveryCode?: string): void; onDemo(): void }) {
-  const [mode, setMode] = useState<Mode>('signup')
+export function Welcome({ start = 'signup', invitation, onSignedIn, onDemo }: { start?: Mode; invitation?: { household: string }; onSignedIn(me: Me, recoveryCode?: string): void; onDemo(): void }) {
+  const [mode, setMode] = useState<Mode>(start)
   const [form, setForm] = useState({ name: '', email: '', password: '', household: '', currency: guessCurrency(), code: '' })
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)

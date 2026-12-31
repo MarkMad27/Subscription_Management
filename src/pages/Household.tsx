@@ -5,7 +5,7 @@ import { call } from '../backend'
 import { SendInvite } from '../components/SendInvite'
 import { Confirm, Dialog, Field, Panel, Tile } from '../components/ui'
 import { useHousehold } from '../household'
-import { currentPush, isInstalled, isIos, pushSupported, turnOffPush, turnOnPush } from '../push'
+import { currentPush, isInstalled, isIos, pushSupported, signOut, turnOffPush, turnOnPush } from '../push'
 
 const ROLES: Record<Role, string> = { owner: 'Owner: manages people and settings', editor: 'Editor: adds and changes expenses', viewer: 'Viewer: can look, not change' }
 
@@ -176,7 +176,7 @@ function Account({ onAccountChange, onSignedOut, onRecoveryCode }: { onAccountCh
           <Field label="Your name"><input id="me-name" value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} /></Field>
           <p className="muted">Signed in as {me.email}</p>
           <button className="button">Save name</button>
-          <button type="button" className="button" onClick={() => void attempt(async () => { await turnOffPush().catch(() => {}); await call('POST', '/auth/logout'); onSignedOut() })}>Sign out</button>
+          <button type="button" className="button" onClick={() => void attempt(async () => { await signOut(); onSignedOut() })}>Sign out</button>
         </form>
         <form className="form-stack" onSubmit={(e) => { e.preventDefault(); void attempt(async () => {
           const { recoveryCode } = await call<{ recoveryCode: string }>('POST', '/me/password', { current, password: next })

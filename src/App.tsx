@@ -3,6 +3,7 @@ import { BarChart3, CalendarDays, Home, LayoutDashboard, ListChecks, Plus, Refre
 import { APP_NAME, TYPES, type Item, type Me } from '../shared/types'
 import { ApiError, call, loadMe, serverBackend } from './backend'
 import { demoBackend, demoMe } from './demo'
+import { AccountMenu } from './components/AccountMenu'
 import { Dialog, download } from './components/ui'
 import { ImportDialog } from './components/ImportDialog'
 import { ItemForm } from './components/ItemForm'
@@ -13,7 +14,7 @@ import { Expenses } from './pages/Expenses'
 import { HouseholdPage } from './pages/Household'
 import { Renewals } from './pages/Renewals'
 import { Reports } from './pages/Reports'
-import { Welcome } from './pages/Welcome'
+import { Welcome, type Mode } from './pages/Welcome'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }, { id: 'expenses', label: 'Expenses', icon: ListChecks },
@@ -38,6 +39,7 @@ export function App() {
   const hash = useHash()
   const [me, setMe] = useState<Me | null>()
   const [demo, setDemo] = useState(__PREVIEW__)
+  const [start, setStart] = useState<Mode>('signup')
   const [selected, setSelected] = useState(remembered)
   const [recoveryCode, setRecoveryCode] = useState('')
   const [invitation, setInvitation] = useState<{ token: string; household: string }>()
@@ -76,15 +78,17 @@ export function App() {
   const backend = useMemo(() => (demo ? demoBackend() : householdId ? serverBackend(householdId) : undefined), [demo, householdId])
   const signedOut = () => { setMe(null); setSelected(''); history.replaceState(null, '', '#dashboard') }
 
+  const leaveDemo = (mode: Mode) => { setStart(mode); setDemo(false); history.replaceState(null, '', '#dashboard'); scrollTo(0, 0) }
+
   let screen
   if (demo && backend) {
     screen = <HouseholdProvider key="demo" backend={backend} me={demoMe} onSignedOut={() => {}} onGone={() => {}}>
-      <Shell me={demoMe} page={hash} householdId="demo" onSelect={() => {}} onExitDemo={__PREVIEW__ ? undefined : () => setDemo(false)} onAccountChange={() => {}} onSignedOut={() => {}} onRecoveryCode={() => {}} />
+      <Shell me={demoMe} page={hash} householdId="demo" onSelect={() => {}} onExitDemo={__PREVIEW__ ? undefined : leaveDemo} onAccountChange={() => {}} onSignedOut={() => leaveDemo('login')} onRecoveryCode={() => {}} />
     </HouseholdProvider>
   } else if (me === undefined) {
     screen = <div className="center-page">{problem ? <><p>{problem}</p><button className="button" onClick={() => void reload()}>Try again</button></> : <p role="status">Opening {APP_NAME}…</p>}</div>
   } else if (me === null) {
-    screen = <Welcome invitation={invitation} onDemo={() => setDemo(true)} onSignedIn={(user, code) => { setMe(user); if (code) setRecoveryCode(code) }} />
+    screen = <Welcome start={start} invitation={invitation} onDemo={() => setDemo(true)} onSignedIn={(user, code) => { setMe(user); if (code) setRecoveryCode(code) }} />
   } else if (!backend || !householdId) {
     screen = <div className="center-page"><h1>You are not in a household</h1><p>Create one, or open an invitation link from someone else.</p>
       <button className="button primary" onClick={async () => {
@@ -119,7 +123,7 @@ export function App() {
 }
 
 function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, onSignedOut, onRecoveryCode }: {
-  me: Me; page: string; householdId: string; onSelect(id: string): void; onExitDemo?(): void
+  me: Me; page: string; householdId: string; onSelect(id: string): void; onExitDemo?(mode: Mode): void
   onAccountChange(id?: string): void; onSignedOut(): void; onRecoveryCode(code: string): void
 }) {
   const { canEdit, backend, items, allItems, settings, scope, setScope } = useHousehold()
@@ -138,14 +142,15 @@ function Shell({ me, page, householdId, onSelect, onExitDemo, onAccountChange, o
         <nav aria-label="Main">
           {PAGES.map(({ id, label, icon: Icon }) => <a key={id} href={`#${id}`} aria-current={id === current.id ? 'page' : undefined}><Icon size={20} aria-hidden="true" /><span>{label}</span></a>)}
         </nav>
-        <p className="side-foot">{me.name}</p>
+        <div className="side-foot"><AccountMenu me={me} onSignedOut={onSignedOut} /></div>
       </aside>
       <main>
-        {backend.demo && <p className="demo-bar">You are looking at made-up sample data. Changes disappear when you close the page.{onExitDemo && <button className="link" onClick={onExitDemo}>Create your own account</button>}</p>}
+        {backend.demo && <div className="demo-bar"><p>{onExitDemo ? 'This is sample data. Nothing you change is kept.' : 'You are looking at made-up sample data. Changes disappear when you close the page.'}</p>{onExitDemo && <div className="row"><button className="button small" onClick={() => onExitDemo('login')}>Sign in</button><button className="button small primary" onClick={() => onExitDemo('signup')}>Create account</button></div>}</div>}
         <header className="top">
           <h1>{current.label}</h1>
           {me.households.length > 1 ? <select id="household-switch" aria-label="Household" value={householdId} onChange={(e) => onSelect(e.target.value)}>{me.households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select> : <span className="muted household-name">{settings.name}</span>}
           {canEdit && <button className="button primary add" onClick={() => setAdding(true)}><Plus size={20} /><span>Add expense</span></button>}
+          <AccountMenu me={me} onSignedOut={onSignedOut} compact />
         </header>
         {current.id !== 'household' && allItems.length > 0 && (
           <div className="scope no-print">
