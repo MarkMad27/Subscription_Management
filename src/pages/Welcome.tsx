@@ -43,8 +43,8 @@ export function Welcome({ start = 'signup', invitation, onSignedIn, onDemo }: { 
       <section className="welcome-art">
         <p className="brand">{APP_NAME}</p>
         <div>
-          <h1>Know what your household pays, before it’s charged</h1>
-          <p>Subscriptions, free trials and renewals in one private place, for you or everyone at home.</p>
+          <h1>Know what you pay, before it’s charged</h1>
+          <p>Manage subscriptions, free trials and renewals in one private place, for you or everyone at home.</p>
         </div>
         <div className="art-strip" aria-hidden="true">
           {Array.from({ length: 14 }, (_, day) => (
