@@ -36,7 +36,7 @@ export function Calendar({ onOpen }: { onOpen(item: Item): void }) {
         <button className="icon-button" aria-label="Next month" onClick={() => go(addMonths(month, 1))}><ChevronRight size={20} /></button>
         {monthKey(month) !== monthKey(today) && <button className="button small" onClick={() => go(`${monthKey(today)}-01`)}>Today</button>}
         <span className="muted push">{money(total)} this month</span>
-        <button className="button" onClick={() => setConnecting(true)}><CalendarPlus size={18} />Add to my calendar</button>
+        <button className="button connect-calendar" onClick={() => setConnecting(true)}><CalendarPlus size={18} />Add to my calendar</button>
       </div>
       <div className="calendar-layout">
         <div className="calendar">
