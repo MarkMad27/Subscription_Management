@@ -1,13 +1,10 @@
 import { Mail, MessageCircle, MessageSquare, Share2 } from 'lucide-react'
-import { APP_NAME } from '../../shared/types'
 import { useHousehold } from '../household'
 
-/** Opens the person's own apps with the invitation written out. Nothing is sent until they press send there. */
-export function SendInvite({ link }: { link: string }) {
-  const { settings, say } = useHousehold()
+/** Opens the person's own apps with the message written out. Nothing is sent until they press send there. */
+export function SendButtons({ title, text, link }: { title: string; text: string; link: string }) {
+  const { say } = useHousehold()
   const touch = matchMedia('(pointer: coarse)').matches
-  const title = `Join ${settings.name} on ${APP_NAME}`
-  const text = `I'm inviting you to join "${settings.name}" on ${APP_NAME}, where we keep track of our subscriptions. This link works once, for 7 days:`
   const [subject, body] = [title, `${text}\n\n${link}`].map(encodeURIComponent)
 
   async function share() {
