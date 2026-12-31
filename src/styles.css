@@ -303,6 +303,7 @@ th { font-size: 0.875rem; font-weight: 600; color: var(--soft); white-space: now
 .shot small { font-size: 0.75rem; }
 .shot-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .shot-line { display: grid; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.shot-line.on { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
 .shot-alert, .shot-row { display: flex; align-items: center; gap: 8px; }
 .shot-alert { padding: 6px 10px; border-radius: 8px; background: var(--warn-wash); font-weight: 600; }
 .shot-row .grow { display: grid; line-height: 1.3; }

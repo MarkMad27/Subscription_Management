@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bell, CalendarPlus, Check, Download, Hourglass, X } from 'lucide-react'
-import { addDays } from '../../shared/schedule'
+import { addDays, addMonths } from '../../shared/schedule'
 import { APP_NAME } from '../../shared/types'
 import { formatDate, formatMoney, useHousehold } from '../household'
 import { Tile } from './ui'
@@ -10,16 +10,25 @@ interface Step { page: string; title: string; purpose: string; picture: ReactNod
 const Line = ({ label, children }: { label: string; children: ReactNode }) => <span className="shot-line"><small>{label}</small><b>{children}</b></span>
 
 function useSteps(): Step[] {
-  const { canEdit, role, settings, today } = useHousehold()
+  const { canEdit, role, settings, today, allItems } = useHousehold()
   const money = (amount: number) => formatMoney(amount, settings.currency)
   const date = formatDate(addDays(today, 3))
   const owner = role === 'owner'
   return [
     {
+      page: 'dashboard', target: '.scope label', title: 'Two types of expenses', purpose: 'Every expense is either Discretionary or Non-discretionary.',
+      picture: <span className="shot-fields">
+        <span className="shot-line on"><b>Discretionary</b><small>Nice to have: streaming, music, software, news, gym</small></span>
+        <span className="shot-line"><b>Non-discretionary</b><small>Harder to drop: insurance, phone plan, home internet</small></span>
+      </span>,
+      how: `The app opens on Discretionary. ${allItems.length ? 'Use Type at the top' : 'Once you add an expense, use Type at the top'} to switch to Non-discretionary or All types. Lists, charts and totals all follow it.`,
+      best: 'Stay on Discretionary to find what you can cancel. Switch to All types to see your full cost.',
+    },
+    {
       page: 'dashboard', target: '.stats', title: 'Dashboard', purpose: 'See what you spend and what needs attention.',
-      picture: <><span className="shot-fields"><Line label="Monthly cost">{money(224.94)}</Line><Line label="Annual cost">{money(3244.66)}</Line></span>
+      picture: <><span className="shot-fields"><Line label="Month">{formatDate(addMonths(today, -1), { month: 'long', year: 'numeric' })}</Line><Line label="Monthly cost">{money(247.34)}</Line></span>
         <span className="shot-alert"><Hourglass size={16} />Disney+ trial ends in 5 days</span></>,
-      how: 'Read the strip first, then the alert cards. Choose an earlier month at the top to look back.',
+      how: 'Read the strip first, then the alert cards. Use Month at the top to choose an earlier month and analyze what you spent then. The cost, budget and charts change to that month.',
       best: 'Check the alerts once a week. They catch ending trials, unpaid bills and price rises.',
     },
     {

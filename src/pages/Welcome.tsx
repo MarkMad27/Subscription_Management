@@ -22,6 +22,7 @@ export function Welcome({ start = 'signup', invitation, onSignedIn, onDemo }: { 
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (__PREVIEW__) { setProblem('This is only a preview, so accounts don’t work here. Press “Look around with sample data” instead.'); return }
     setBusy(true)
     setProblem('')
     try {
@@ -43,8 +44,8 @@ export function Welcome({ start = 'signup', invitation, onSignedIn, onDemo }: { 
       <section className="welcome-art">
         <p className="brand">{APP_NAME}</p>
         <div>
-          <h1>Know what your household pays, before it’s charged</h1>
-          <p>Subscriptions, free trials and renewals in one private place, for you or everyone at home.</p>
+          <h1>Know what you pay, when it’s due, and what to cut.</h1>
+          <p>Manage subscriptions, free trials and renewals all in one private place, for you or everyone at home.</p>
         </div>
         <div className="art-strip" aria-hidden="true">
           {Array.from({ length: 14 }, (_, day) => (
@@ -54,7 +55,7 @@ export function Welcome({ start = 'signup', invitation, onSignedIn, onDemo }: { 
         <button className="button on-dark" onClick={onDemo}>Look around with sample data</button>
       </section>
       <section className="welcome-form">
-        <form onSubmit={submit} className="form-stack">
+        <form onSubmit={submit} noValidate={__PREVIEW__} className="form-stack">
           <h2>{TITLES[mode]}</h2>
           {invitation && <p className="note">You are invited to join {invitation.household}. {mode === 'signup' ? 'Create an account or sign in to accept.' : 'Sign in to accept.'}</p>}
           {mode === 'signup' && <Field label="Your name"><input {...bind('name')} autoComplete="name" required maxLength={60} /></Field>}

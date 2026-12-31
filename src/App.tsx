@@ -38,8 +38,8 @@ const remembered = () => { try { return localStorage.getItem('household') ?? '' 
 
 export function App() {
   const hash = useHash()
-  const [me, setMe] = useState<Me | null>()
-  const [demo, setDemo] = useState(__PREVIEW__)
+  const [me, setMe] = useState<Me | null | undefined>(__PREVIEW__ ? null : undefined)
+  const [demo, setDemo] = useState(false)
   const [start, setStart] = useState<Mode>('signup')
   const [selected, setSelected] = useState(remembered)
   const [recoveryCode, setRecoveryCode] = useState('')
@@ -84,7 +84,7 @@ export function App() {
   let screen
   if (demo && backend) {
     screen = <HouseholdProvider key="demo" backend={backend} me={demoMe} onSignedOut={() => {}} onGone={() => {}}>
-      <Shell me={demoMe} page={hash} householdId="demo" onSelect={() => {}} onExitDemo={__PREVIEW__ ? undefined : leaveDemo} onAccountChange={() => {}} onSignedOut={() => leaveDemo('login')} onRecoveryCode={() => {}} />
+      <Shell me={demoMe} page={hash} householdId="demo" onSelect={() => {}} onExitDemo={leaveDemo} onAccountChange={() => {}} onSignedOut={() => leaveDemo('login')} onRecoveryCode={() => {}} />
     </HouseholdProvider>
   } else if (me === undefined) {
     screen = <div className="center-page">{problem ? <><p>{problem}</p><button className="button" onClick={() => void reload()}>Try again</button></> : <p role="status">Opening {APP_NAME}…</p>}</div>
