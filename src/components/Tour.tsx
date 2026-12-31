@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bell, CalendarPlus, Check, Download, Hourglass, X } from 'lucide-react'
-import { addDays } from '../../shared/schedule'
+import { addDays, addMonths } from '../../shared/schedule'
 import { APP_NAME } from '../../shared/types'
 import { formatDate, formatMoney, useHousehold } from '../household'
 import { Tile } from './ui'
@@ -26,9 +26,9 @@ function useSteps(): Step[] {
     },
     {
       page: 'dashboard', target: '.stats', title: 'Dashboard', purpose: 'See what you spend and what needs attention.',
-      picture: <><span className="shot-fields"><Line label="Monthly cost">{money(224.94)}</Line><Line label="Annual cost">{money(3244.66)}</Line></span>
+      picture: <><span className="shot-fields"><Line label="Month">{formatDate(addMonths(today, -1), { month: 'long', year: 'numeric' })}</Line><Line label="Monthly cost">{money(247.34)}</Line></span>
         <span className="shot-alert"><Hourglass size={16} />Disney+ trial ends in 5 days</span></>,
-      how: 'Read the strip first, then the alert cards. Choose an earlier month at the top to look back.',
+      how: 'Read the strip first, then the alert cards. Use Month at the top to choose an earlier month and analyze what you spent then. The cost, budget and charts change to that month.',
       best: 'Check the alerts once a week. They catch ending trials, unpaid bills and price rises.',
     },
     {
