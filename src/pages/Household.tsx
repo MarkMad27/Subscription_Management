@@ -2,9 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Bell, Smartphone } from 'lucide-react'
 import { CURRENCIES, HouseholdSettings, type Member, type Role } from '../../shared/types'
 import { call } from '../backend'
+import { SendInvite } from '../components/SendInvite'
 import { Confirm, Dialog, Field, Panel, Tile } from '../components/ui'
 import { useHousehold } from '../household'
-import { currentPush, isInstalled, isIos, pushSupported, turnOffPush, turnOnPush } from '../push'
+import { currentPush, isInstalled, isIos, pushSupported, signOut, turnOffPush, turnOnPush } from '../push'
 
 const ROLES: Record<Role, string> = { owner: 'Owner: manages people and settings', editor: 'Editor: adds and changes expenses', viewer: 'Viewer: can look, not change' }
 
@@ -53,10 +54,11 @@ function People({ onLeft }: { onLeft(): void }) {
           <h3>Invite someone</h3>
           <div className="row">
             <select id="invite-role" aria-label="Access for the new person" value={inviteRole} onChange={(e) => { setInviteRole(e.target.value as Role); setLink('') }}>{Object.entries(ROLES).map(([r, label]) => <option key={r} value={r}>{label}</option>)}</select>
-            <button className="button primary" onClick={() => void invite()}>Create invitation link</button>
+            <button className="button primary" onClick={() => void invite()}>Create invitation</button>
           </div>
-          {link && (backend.demo ? <p className="note">In your own household you get a private link here to send to the other person.</p> : (
+          {link && (backend.demo ? <p className="note">In your own household you get a private link here, with buttons to send it by email, WhatsApp or text message.</p> : (
             <>
+              <SendInvite link={link} />
               <div className="copy-row"><input id="invite-link" readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.target.select()} /><button className="button" onClick={() => navigator.clipboard.writeText(link).then(() => say('Link copied'), () => say('Select the link and copy it by hand', true))}>Copy</button></div>
               <p className="note">Send it to one person. It works once, for 7 days, and they sign in with their own password.</p>
             </>
@@ -174,7 +176,7 @@ function Account({ onAccountChange, onSignedOut, onRecoveryCode }: { onAccountCh
           <Field label="Your name"><input id="me-name" value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} /></Field>
           <p className="muted">Signed in as {me.email}</p>
           <button className="button">Save name</button>
-          <button type="button" className="button" onClick={() => void attempt(async () => { await turnOffPush().catch(() => {}); await call('POST', '/auth/logout'); onSignedOut() })}>Sign out</button>
+          <button type="button" className="button" onClick={() => void attempt(async () => { await signOut(); onSignedOut() })}>Sign out</button>
         </form>
         <form className="form-stack" onSubmit={(e) => { e.preventDefault(); void attempt(async () => {
           const { recoveryCode } = await call<{ recoveryCode: string }>('POST', '/me/password', { current, password: next })
